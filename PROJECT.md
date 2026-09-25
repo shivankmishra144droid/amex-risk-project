@@ -352,6 +352,14 @@ If pushed: [the follow-up question, and where the answer's honest limit is]
 Entries with numbers should carry a date/commit hash, since retuning a model
 later can make an old number quietly wrong.
 
+**Ordering:** the file is ranked by how likely each question is to be asked,
+not by build order, so revision starts with what matters most. It has three
+tiers. Tier 1 holds fundamentals almost certainly asked (architecture, target,
+leakage, model choice, core metrics, calibration, thresholds). Tier 2 holds
+method choices that come up in a deeper conversation. Tier 3 holds niche
+implementation details. Every new entry is placed in its tier and the file is
+re-ranked.
+
 ---
 
 ## 10. Known, stated limitations

@@ -127,6 +127,15 @@ by a separate project.
   with the actual number. `If pushed` gives the follow-up and where the
   honest limit of the answer is. Tag any number with a date or commit hash.
   If a later retune changes a number, update the entry.
+  - **Order the file by how likely the question is to be asked, not by
+    part.** It has three tiers: Tier 1 (fundamentals almost certainly
+    asked), Tier 2 (method choices that come up in a deeper conversation)
+    and Tier 3 (niche implementation details). Every time you add an entry,
+    place it in its tier and re-rank the whole file. A fundamental question
+    about architecture always sits above a niche detail most interviewers
+    wouldn't know to ask.
+  - When a part produces only a niche question, also add the fundamental
+    question it sits under, if that isn't already there.
 - **`PROGRESS.md`:** current state and latest numbers.
 
 ## Known limitations (state them, don't hide them)
