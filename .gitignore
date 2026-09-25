@@ -26,3 +26,6 @@ kaggle.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Personal checkpoint notes — never commit
+hi/
