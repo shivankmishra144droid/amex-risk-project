@@ -7,4 +7,5 @@ setup:
 	uv sync
 
 check:
-	uv run python -c "import src.common.config, src.common.seed; print('ok')"
+	uv run python -m src.common.check_metrics
+	uv run python -m src.common.check_io
