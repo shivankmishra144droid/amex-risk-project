@@ -1,0 +1,7 @@
+seed: 42
+
+paths:
+  raw_amex: data/raw/amex
+  raw_ieee: data/raw/ieee
+  processed: data/processed
+  results: results

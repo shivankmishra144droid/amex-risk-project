@@ -1,0 +1,28 @@
+# Data — never committed (Kaggle terms + size)
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Model artefacts (large; regenerate from code)
+*.keras
+*.h5
+*.pkl
+*.joblib
+
+# Large intermediate parquet under results/ — keep small score tables only
+results/**/*_full.parquet
+
+# Secrets
+.env
+kaggle.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
