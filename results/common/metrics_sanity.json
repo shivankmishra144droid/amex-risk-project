@@ -1,0 +1,26 @@
+{
+  "commit": "abe240c014fbc657b7ceb3a50ebbaf10252d6f64",
+  "dirty": false,
+  "date": "2026-09-25",
+  "all_pass": true,
+  "checks": {
+    "gini_perfect": 1.0,
+    "gini_random": -0.00037001977506578854,
+    "gini_inverted": -1.0,
+    "psi_self_normal": 0.0,
+    "psi_self_lognormal": 0.0,
+    "psi_self_bimodal": 0.0,
+    "psi_self_discrete_ties": 0.0,
+    "psi_self_zero_inflated": 0.0,
+    "psi_self_constant": 0.0,
+    "psi_shift_0.5sd_gt_0.1": 0.23579520527128583,
+    "amex_signal_0.0": 0.017527212747412174,
+    "amex_signal_0.5": 0.1926262431400087,
+    "amex_signal_1.5": 0.5466784691311573,
+    "amex_signal_3.0": 0.9111684150196013,
+    "amex_max_abs_diff": 0.0,
+    "ks": 0.546620738906682,
+    "pr_auc": 0.70386479776972,
+    "recall_at_fpr_0.01": 0.2084932453177771
+  }
+}
