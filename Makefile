@@ -1,11 +1,16 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check
+.PHONY: setup check sanity-results
 
 setup:
 	uv sync
 
+# Read-only: never modifies tracked files.
 check:
 	uv run python -m src.common.check_metrics
 	uv run python -m src.common.check_io
+
+# Re-stamp results/common/metrics_sanity.json (commit the result afterwards).
+sanity-results:
+	uv run python -m src.common.check_metrics --write

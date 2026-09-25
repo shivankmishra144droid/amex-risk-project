@@ -1,13 +1,17 @@
 """Sanity checks for src/common/metrics.py. Run: uv run python -m src.common.check_metrics
 
-Exits non-zero if any check fails; writes the numbers to results/common/metrics_sanity.json.
+Exits non-zero if any check fails. Read-only by default; pass --write to record
+the numbers in results/common/metrics_sanity.json (a committed file, so only
+re-stamp it deliberately, e.g. after changing metrics.py).
 """
 
+import argparse
 import sys
 
 import numpy as np
 import pandas as pd
 
+from src.common.config import ROOT
 from src.common.io import write_metrics
 from src.common.metrics import amex_metric, gini, ks, pr_auc, psi, recall_at_fpr
 from src.common.seed import set_seed
@@ -55,6 +59,13 @@ def amex_metric_reference(y_true: pd.DataFrame, y_pred: pd.DataFrame) -> float:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--write", action="store_true",
+        help="write results/common/metrics_sanity.json (default: print only)",
+    )
+    args = parser.parse_args()
+
     seed = set_seed()
     rng = np.random.default_rng(seed)
     checks = {}
@@ -108,10 +119,12 @@ def main() -> int:
         print(f"{'PASS' if passed else 'FAIL'}  {name:28s} {value:.10g}")
     print("ALL PASS" if ok else "SOME CHECKS FAILED")
 
-    write_metrics(
-        {"all_pass": ok, "checks": {k: float(v) for k, (v, _) in checks.items()}},
-        "results/common/metrics_sanity.json",
-    )
+    if args.write:
+        out = write_metrics(
+            {"all_pass": ok, "checks": {k: float(v) for k, (v, _) in checks.items()}},
+            "results/common/metrics_sanity.json",
+        )
+        print(f"wrote {out.relative_to(ROOT)}")
     return 0 if ok else 1
 
 

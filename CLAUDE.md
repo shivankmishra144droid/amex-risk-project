@@ -119,8 +119,14 @@ by a separate project.
   - When running a batch of steps, keep going while pass bars are clearly
     met. Stop and summarize on a `FAIL`, an ambiguous result, or a
     `NOT_RUNNABLE`.
-- **`NOTES.md`:** write each entry on the day the decision is made, as
-  `Q:` / `A:` / `If pushed:`. Tag any number with a date or commit hash.
+- **`NOTES.md` is the interview-prep file, and keeping it current is part
+  of every part's definition of done.** A part isn't finished until it has
+  1–2 entries in `Q:` / `A:` / `If pushed:` form, written the day the
+  decision is made. `Q` is the sharpest question an Amex/JPMC credit or
+  fraud risk interviewer would ask about that part. `A` is 2–3 sentences
+  with the actual number. `If pushed` gives the follow-up and where the
+  honest limit of the answer is. Tag any number with a date or commit hash.
+  If a later retune changes a number, update the entry.
 - **`PROGRESS.md`:** current state and latest numbers.
 
 ## Known limitations (state them, don't hide them)
