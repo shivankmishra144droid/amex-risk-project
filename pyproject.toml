@@ -6,12 +6,15 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 # Dependencies are added per part, as each part needs them (see PROJECT.md §5).
 dependencies = [
+    "duckdb>=1.5.5",
+    "matplotlib>=3.11.2",
     "numpy",
     "pandas",
     "pyarrow",
     "pyyaml",
     "scikit-learn",
     "scipy",
+    "seaborn>=0.13.2",
 ]
 
 [build-system]
@@ -20,3 +23,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",
+    "nbconvert>=7.17.1",
+]

@@ -1,0 +1,21 @@
+credit:
+  raw_train: data/raw/amex/train_data.csv
+  raw_labels: data/raw/amex/train_labels.csv
+  statements: data/processed/credit_statements.parquet   # one row per customer per statement
+  labels: data/processed/credit_labels.parquet           # one row per customer: customer_ID, target
+  split: data/processed/credit_split.parquet             # one row per customer: customer_ID, split
+
+  # Non-float columns in the raw CSV; every other feature is read as float32.
+  string_cols: [D_63, D_64]
+  date_col: S_2
+  id_col: customer_ID
+
+  holdout_frac: 0.2
+
+  # Expected shape of the Amex training data (Kaggle data description).
+  expected_customers: 458913
+  default_rate_range: [0.25, 0.27]
+
+duckdb:
+  memory_limit: 8GB
+  temp_dir: data/tmp

@@ -137,6 +137,14 @@ by a separate project.
   - When a part produces only a niche question, also add the fundamental
     question it sits under, if that isn't already there.
 - **`PROGRESS.md`:** current state and latest numbers.
+- **`EXPLAINED.md` is the plain-English learning log for the owner.**
+  Every step also adds or updates a section there, written in plain
+  English: what was done, why, and what it does. Define every new term
+  (parquet, holdout, WoE and so on) the first time it appears, and prefer
+  an everyday analogy over jargon. It's for understanding, not interview
+  answers, so it shouldn't duplicate `NOTES.md`. It follows build order,
+  so reading top to bottom tells the story. A step isn't done until its
+  section is written.
 
 ## Known limitations (state them, don't hide them)
 

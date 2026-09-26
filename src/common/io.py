@@ -20,11 +20,28 @@ def git_state() -> tuple[str, bool]:
     return head, bool(dirty)
 
 
+def resolve(p: str | Path) -> Path:
+    """Absolute path; relative paths resolve against the repo root."""
+    p = Path(p)
+    return p if p.is_absolute() else ROOT / p
+
+
+def duck(cfg: dict):
+    """DuckDB connection with the memory cap and spill directory from config, so
+    larger-than-RAM files are processed out of core instead of crashing."""
+    import duckdb
+
+    tmp = resolve(cfg["duckdb"]["temp_dir"])
+    tmp.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect()
+    con.execute(f"SET memory_limit = '{cfg['duckdb']['memory_limit']}'")
+    con.execute(f"SET temp_directory = '{tmp.as_posix()}'")
+    return con
+
+
 def write_metrics(metrics: dict, file: str | Path) -> Path:
     """Write `metrics` as JSON with 'commit', 'dirty' and 'date' keys added. Relative paths resolve against the repo root."""
-    file = Path(file)
-    if not file.is_absolute():
-        file = ROOT / file
+    file = resolve(file)
     file.parent.mkdir(parents=True, exist_ok=True)
     commit, dirty = git_state()
     payload = {"commit": commit, "dirty": dirty, "date": date.today().isoformat(), **metrics}
