@@ -14,6 +14,17 @@ credit:
   feature_chunks: 32           # customers processed in hash buckets to cap aggregation memory
   feature_check_sample: 1000   # customers recomputed independently in pandas (step 4.2)
 
+  # Non-float columns in the raw CSV; every other feature is read as float32.
+  string_cols: [D_63, D_64]
+  date_col: S_2
+  id_col: customer_ID
+
+  holdout_frac: 0.2
+
+  # Expected shape of the Amex training data (Kaggle data description).
+  expected_customers: 458913
+  default_rate_range: [0.25, 0.27]
+
 woe:
   binnings_dir: data/processed/woe_binnings   # fitted OptimalBinning objects (gitignored)
   out_dir: results/credit/woe
@@ -29,17 +40,6 @@ woe:
   shortlist_min_iv: 0.1       # 5.4
   shortlist_max_corr: 0.8     # 5.4: max pairwise |corr| between shortlisted WoE columns
   corr_sample: 100000         # 5.4: train customers used for the correlation filter
-
-  # Non-float columns in the raw CSV; every other feature is read as float32.
-  string_cols: [D_63, D_64]
-  date_col: S_2
-  id_col: customer_ID
-
-  holdout_frac: 0.2
-
-  # Expected shape of the Amex training data (Kaggle data description).
-  expected_customers: 458913
-  default_rate_range: [0.25, 0.27]
 
 duckdb:
   memory_limit: 8GB
