@@ -11,7 +11,7 @@ credit:
   categorical_cols: [B_30, B_38, D_114, D_116, D_117, D_120, D_126, D_63, D_64, D_66, D_68]
   # Per-customer aggregates of every numeric column. delta = last - first statement.
   numeric_aggs: [last, mean, min, max, std, delta]
-  feature_chunks: 8            # customers processed in hash buckets to cap aggregation memory
+  feature_chunks: 32           # customers processed in hash buckets to cap aggregation memory
   feature_check_sample: 1000   # customers recomputed independently in pandas (step 4.2)
 
   # Non-float columns in the raw CSV; every other feature is read as float32.
@@ -27,4 +27,5 @@ credit:
 
 duckdb:
   memory_limit: 8GB
+  threads: 4                   # each thread keeps its own aggregation state; 12 ran out of memory in Part 4
   temp_dir: data/tmp

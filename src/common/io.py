@@ -36,6 +36,9 @@ def duck(cfg: dict):
     con = duckdb.connect()
     con.execute(f"SET memory_limit = '{cfg['duckdb']['memory_limit']}'")
     con.execute(f"SET temp_directory = '{tmp.as_posix()}'")
+    con.execute("SET preserve_insertion_order = false")  # order is set explicitly where it matters
+    if "threads" in cfg["duckdb"]:
+        con.execute(f"SET threads = {cfg['duckdb']['threads']}")
     return con
 
 
