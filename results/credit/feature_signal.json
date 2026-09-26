@@ -1,0 +1,108 @@
+{
+  "commit": "92448a294548e1af1a31fa300306f3326b23277d",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "report_written": true,
+    "n_statements_gini_negative": true
+  },
+  "train_customers": 367130,
+  "features_scored": 1083,
+  "n_statements_gini": -0.11677341437950073,
+  "features_abs_gini_over_0.5": 127,
+  "median_lift_best_agg_over_last": 0.0250067062895456,
+  "sources_where_agg_beats_last_by_0.02": 100,
+  "by_aggregate": [
+    {
+      "agg": "mean",
+      "features": 176,
+      "median_abs_gini": 0.21089583931798184,
+      "max_abs_gini": 0.7989611114044964
+    },
+    {
+      "agg": "max",
+      "features": 176,
+      "median_abs_gini": 0.18653264133033476,
+      "max_abs_gini": 0.7598906976607294
+    },
+    {
+      "agg": "last",
+      "features": 183,
+      "median_abs_gini": 0.17850119991011804,
+      "max_abs_gini": 0.8334966598965037
+    },
+    {
+      "agg": "min",
+      "features": 176,
+      "median_abs_gini": 0.14007519335969776,
+      "max_abs_gini": 0.8054628185878636
+    },
+    {
+      "agg": "std",
+      "features": 176,
+      "median_abs_gini": 0.12327384029333655,
+      "max_abs_gini": 0.6581481187527602
+    },
+    {
+      "agg": "count",
+      "features": 1,
+      "median_abs_gini": 0.11677341437950073,
+      "max_abs_gini": 0.11677341437950073
+    },
+    {
+      "agg": "delta",
+      "features": 171,
+      "median_abs_gini": 0.05407164083139371,
+      "max_abs_gini": 0.49576172247095274
+    },
+    {
+      "agg": "nunique",
+      "features": 11,
+      "median_abs_gini": 0.026784384639694236,
+      "max_abs_gini": 0.43262349866781746
+    }
+  ],
+  "top10": [
+    {
+      "feature": "P_2_last",
+      "gini": -0.8334966598965037
+    },
+    {
+      "feature": "P_2_min",
+      "gini": -0.8054628185878636
+    },
+    {
+      "feature": "P_2_mean",
+      "gini": -0.7989611114044964
+    },
+    {
+      "feature": "P_2_max",
+      "gini": -0.7598906976607294
+    },
+    {
+      "feature": "D_48_last",
+      "gini": 0.7538606884134247
+    },
+    {
+      "feature": "D_48_mean",
+      "gini": 0.7264246809380666
+    },
+    {
+      "feature": "D_48_max",
+      "gini": 0.7037424842237028
+    },
+    {
+      "feature": "D_44_mean",
+      "gini": 0.7030802850461826
+    },
+    {
+      "feature": "D_61_last",
+      "gini": 0.7005344701532847
+    },
+    {
+      "feature": "B_18_last",
+      "gini": -0.6985438938528916
+    }
+  ]
+}

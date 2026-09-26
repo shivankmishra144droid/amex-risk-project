@@ -1,0 +1,24 @@
+{
+  "commit": "ded4bae3ede64b6598d3de7940c68d9a6b122f09",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "one_row_per_labelled_customer": true,
+    "expected_column_count": true,
+    "no_all_null_columns": true,
+    "no_infinite_values": true,
+    "pandas_recompute_matches": true
+  },
+  "rows": 458913,
+  "columns": 1086,
+  "expected_columns": 1086,
+  "numeric_source_cols": 177,
+  "categorical_source_cols": 11,
+  "all_null_columns": [],
+  "inf_columns": [],
+  "parquet_gb": 1.489199888,
+  "sample_customers": 1000,
+  "columns_compared": 1085,
+  "mismatched_columns": []
+}

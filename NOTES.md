@@ -52,6 +52,22 @@ window (2017-03 to 2018-03). Kaggle's later-period test set was never
 released with labels, so a clean out-of-time split isn't possible. That's a
 stated limitation, and PSI monitoring (Part 18) partly covers drift.
 
+### Q: How did you make sure your features don't leak the target?
+`Part 4 · 2026-09-26 · commit ded4bae`
+
+A: Each customer's features are summaries (latest, mean, min, max, std,
+change) of their own statements, all from before the default performance
+window. The target isn't used and nothing is fitted, so the same features
+can be built for train and holdout without leaking across the split.
+Anything that learns from the data (WoE bins, scalers) will be fitted on the
+training customers only. An independent pandas recomputation of all 1,085
+features for 1,000 random customers matched exactly.
+If pushed: Two assumptions carry this. The first is that Amex's statements
+really all predate the performance window, which the data description
+states but can't be checked independently. The second is the customer-level
+split: row-level splitting would have leaked, because the same customer
+would appear on both sides.
+
 ### Q: Why use Gini and KS for the credit model rather than accuracy?
 `Part 1 · 2026-09-25 · numbers pending Parts 6–7`
 
@@ -93,6 +109,21 @@ IV > 0.5 for a closer look. Some high univariate Ginis are fragile: B_42
 scores 0.69 but is 99% missing, so that number rests on about 1% of
 customers.
 
+### Q: Why aggregate the statement history instead of using the latest statement?
+`Part 4 · 2026-09-26 · commit ded4bae`
+
+A: A single month can be noisy, and the trend often matters more than the
+level. On train customers, the history mean was the strongest aggregate
+overall (median |Gini| 0.21 against 0.18 for the latest value). For 100 of
+183 source columns, some aggregate beats the latest value by more than 0.02
+Gini. The single best feature is still P_2's latest value (Gini −0.83).
+If pushed: These are univariate numbers. Aggregates are highly correlated
+with each other, so the real test is whether the multivariate model improves,
+which Part 7 answers. "Change" (latest minus first) was weakest (0.05),
+partly because it covers different time spans: 12 months for most
+customers, fewer for the ~16% with short histories, and it's 0 by
+construction for single-statement customers.
+
 ### Q: How do you handle missing values?
 `Part 3 · 2026-09-26 · commit 06d16eb`
 
@@ -118,6 +149,18 @@ DuckDB's `RANGE BETWEEN INTERVAL` syntax may need adapting.
 ---
 
 ## Tier 3 — Niche
+
+### Q: How did you build ~1,100 features from 5.5M rows on a 16 GB laptop?
+`Part 4 · 2026-09-26 · commit ded4bae`
+
+A: DuckDB aggregated the parquet in 32 customer hash buckets with 4 threads
+and an 8 GB memory cap (about 19 minutes). The first attempt, with 12 threads
+and 8 buckets, ran out of memory, because each thread keeps its own
+aggregation state for roughly 1,100 columns per customer. Output: 1.5 GB of
+float32 parquet.
+If pushed: "Latest value" uses `arg_max_null`, which returns the latest
+statement's value even when it's null. Plain `arg_max` skips nulls and
+would silently replace a missing latest value with an older one.
 
 ### Q: How does your PSI bin, and what happens with tied or zero-inflated scores?
 `Part 1 · 2026-09-25`

@@ -243,3 +243,86 @@ be slightly flattering, because we'd have peeked at the answers.
 keep "missing" as information, and summarise each customer's history (latest
 value, average, lowest, highest, how much it varies, and whether it's rising
 or falling).
+
+---
+
+## Part 4 — Turning each customer's history into features (done)
+
+**What:** Each customer has up to 13 monthly statements, but a model needs
+**one row per customer**. So each customer's history was summarised into a
+single row of **features** (the inputs a model learns from).
+
+For each of the 177 numeric columns, we worked out six summaries:
+
+| Summary | What it captures | Everyday analogy |
+|---|---|---|
+| **last** | The value on the most recent statement | Your latest bank balance |
+| **mean** | The average over the whole history | Your typical balance |
+| **min** / **max** | The lowest and highest values | Your worst and best month |
+| **std** | How much it bounces around | Steady earner vs. up-and-down |
+| **delta** | Latest minus first | Getting better or worse over the year |
+
+For the 11 **categorical** columns (labels such as "CO" or "CR" rather than
+amounts), an average makes no sense, so we kept the **latest value** and **how
+many different values** the customer had. We also added **n_statements**
+(how many statements the customer has).
+
+That's **1,085 features per customer**, in a 1.5 GB file.
+
+**Why:** The model can't learn from 13 separate rows per person. Summarising
+also captures things a single month can't: a customer whose balance keeps
+climbing is different from one who had a single bad month.
+
+### Is this cheating (leakage)?
+
+No. Each customer's features are built only from **their own** statements,
+which all come from **before** the period when default was measured. The
+default labels weren't used at all, and nothing "learned" from the data.
+So it's safe to build these features for training and holdout customers
+alike.
+
+(That changes in Part 5. Anything that learns from the data, such as
+choosing bins based on default rates, must be fitted on the training
+customers only.)
+
+### How we checked it's correct
+
+- **Shape:** exactly one row for each of the 458,913 customers, with the
+  expected 1,086 columns. No column is completely empty, and there are no
+  infinite values (a sign of dividing by zero somewhere).
+- **Independent re-calculation:** we picked 1,000 random customers and
+  re-calculated all 1,085 features a completely different way, with plain
+  pandas instead of DuckDB. Every one matched. If the fast method had a bug,
+  the two would disagree.
+
+### What went wrong along the way
+
+- **The first attempt ran out of memory.** DuckDB was using 12 threads (12
+  workers in parallel), and each worker kept its own running totals for
+  about 1,100 columns. Together that exceeded the 8 GB cap. The fix was
+  fewer workers (4) and smaller batches of customers (32 batches instead
+  of 8). Slower, about 19 minutes, but it fits on a laptop.
+- **A subtle trap:** for "latest value", the obvious DuckDB function skips
+  empty values and returns the most recent **non-empty** one. That would
+  quietly replace "missing this month" with an old number. Since we
+  learned in Part 3 that missing means something, we used a version that
+  keeps the gap (`arg_max_null`).
+
+### What we learned (training customers only)
+
+We measured each feature's Gini on its own:
+
+- **History helps.** For 100 of the 183 source columns, some summary beats
+  the latest value by a noticeable margin (more than 0.02 Gini).
+- **The average is the most useful summary overall**, then max, then last.
+  **Delta is the weakest.** Partly that's because "change over the year"
+  means different things for customers with 13 months of history and
+  customers with 2.
+- **The single best feature is still P_2's latest value** (Gini −0.83),
+  with its min and mean close behind.
+- **Customers with more statements are safer** (n_statements Gini −0.12),
+  matching what Part 3 found.
+
+These are one-feature-at-a-time numbers. Many of these features overlap
+heavily (P_2's mean and min tell similar stories), so the real test of
+whether all this helps is when the models combine them in Parts 6–7.
