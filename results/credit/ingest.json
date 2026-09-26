@@ -1,0 +1,28 @@
+{
+  "commit": "4ee27798aa836ccc3c0cd59de4a65bf3e00e1b6b",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "rows_match_csv": true,
+    "one_row_per_customer_statement": true,
+    "all_columns_kept": true
+  },
+  "csv_rows": 5531451,
+  "parquet_rows": 5531451,
+  "customers": 458913,
+  "unique_customer_statement": 5531451,
+  "columns": 190,
+  "statements_per_customer": {
+    "min": 1,
+    "median": 13.0,
+    "max": 13
+  },
+  "date_range": [
+    "2017-03-01",
+    "2018-03-31"
+  ],
+  "csv_gb": 16.393283688,
+  "parquet_gb": 2.98937141,
+  "convert_seconds": 79
+}

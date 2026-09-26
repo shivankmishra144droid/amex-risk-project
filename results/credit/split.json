@@ -1,0 +1,17 @@
+{
+  "commit": "4ee27798aa836ccc3c0cd59de4a65bf3e00e1b6b",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "default_rate_gap_lt_0.005": true,
+    "no_customer_on_both_sides": true,
+    "holdout_share_ok": true,
+    "reproducible": true
+  },
+  "seed": 42,
+  "train_customers": 367130,
+  "holdout_customers": 91783,
+  "train_default_rate": 0.2589328030942718,
+  "holdout_default_rate": 0.2589368401555844
+}

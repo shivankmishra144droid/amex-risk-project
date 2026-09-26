@@ -1,0 +1,18 @@
+{
+  "commit": "4ee27798aa836ccc3c0cd59de4a65bf3e00e1b6b",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "expected_customer_count": true,
+    "one_row_per_customer": true,
+    "target_is_binary": true,
+    "default_rate_in_range": true,
+    "labels_match_statements": true
+  },
+  "customers": 458913,
+  "defaults": 118828,
+  "default_rate": 0.2589336105100531,
+  "labels_without_statements": 0,
+  "statements_without_label": 0
+}
