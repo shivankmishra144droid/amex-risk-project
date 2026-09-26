@@ -1,7 +1,7 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check sanity-results credit-data credit-eda credit-features credit-woe
+.PHONY: setup check sanity-results credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard
 
 setup:
 	uv sync
@@ -34,3 +34,11 @@ credit-features:
 # Part 5: WoE binning + IV (train only), recompute/stability checks, shortlist. Restartable.
 credit-woe:
 	uv run python -m src.credit.woe
+
+# Part 5 audit: evidence for every IV > 0.5 feature, monotonicity, IV vs Gini ranks.
+credit-woe-audit:
+	uv run python -m src.credit.woe_audit
+
+# Part 6: WoE logistic scorecard; k by train CV, sign/VIF rules, holdout scored once.
+credit-scorecard:
+	uv run python -m src.credit.scorecard
