@@ -1,0 +1,193 @@
+{
+  "commit": "dcb91a77192614982d58d3aea496bd57d5fd2c49",
+  "dirty": false,
+  "date": "2026-09-27",
+  "all_pass": false,
+  "checks": {
+    "A1_woe_monotonic": true,
+    "A2_iv_gini_rank_agree": false
+  },
+  "non_monotonic": [],
+  "spearman_iv_gini": 0.8467842670238444,
+  "flagged_iv_gt_0.5": 312,
+  "flagged_unstable": [
+    "R_5_delta"
+  ],
+  "flagged_missing_driven": [
+    "B_17_max"
+  ],
+  "flagged_single_bin_driven": [
+    "R_2_last",
+    "D_78_last",
+    "R_6_last",
+    "R_6_delta",
+    "R_4_last",
+    "R_7_last",
+    "D_84_last",
+    "R_5_delta",
+    "D_78_delta",
+    "D_84_delta",
+    "D_65_last",
+    "R_7_delta",
+    "B_26_last",
+    "D_65_delta",
+    "R_27_min",
+    "B_26_delta"
+  ],
+  "tiny_extreme_missing_bins": 5,
+  "tiny_extreme_missing_in_shortlist": [
+    "S_23_last",
+    "S_25_max"
+  ],
+  "rank_disagreements": [
+    {
+      "feature": "B_42_last",
+      "iv": 0.0101890299449214,
+      "abs_gini": 0.6927598553003937,
+      "iv_rank": 934.0,
+      "gini_rank": 13.0
+    },
+    {
+      "feature": "B_42_mean",
+      "iv": 0.0097169271781433,
+      "abs_gini": 0.6866195441279124,
+      "iv_rank": 937.0,
+      "gini_rank": 18.0
+    },
+    {
+      "feature": "B_42_max",
+      "iv": 0.0097169271781433,
+      "abs_gini": 0.6714893067380467,
+      "iv_rank": 937.0,
+      "gini_rank": 25.0
+    },
+    {
+      "feature": "B_42_min",
+      "iv": 0.0097169271781433,
+      "abs_gini": 0.638157026882932,
+      "iv_rank": 937.0,
+      "gini_rank": 48.0
+    },
+    {
+      "feature": "B_42_std",
+      "iv": 0.0095405364442387,
+      "abs_gini": 0.4574645307854184,
+      "iv_rank": 940.0,
+      "gini_rank": 151.0
+    },
+    {
+      "feature": "D_76_last",
+      "iv": 0.1761269127990595,
+      "abs_gini": 0.5623291635450011,
+      "iv_rank": 567.0,
+      "gini_rank": 95.0
+    },
+    {
+      "feature": "D_76_min",
+      "iv": 0.1832803136396603,
+      "abs_gini": 0.5244737961819712,
+      "iv_rank": 560.0,
+      "gini_rank": 115.0
+    },
+    {
+      "feature": "D_76_mean",
+      "iv": 0.1934206955453423,
+      "abs_gini": 0.5467282258920753,
+      "iv_rank": 545.0,
+      "gini_rank": 103.0
+    },
+    {
+      "feature": "D_76_max",
+      "iv": 0.1911497005213578,
+      "abs_gini": 0.5378069325323938,
+      "iv_rank": 549.0,
+      "gini_rank": 107.0
+    },
+    {
+      "feature": "D_42_last",
+      "iv": 0.2912317336497412,
+      "abs_gini": 0.5880313730015292,
+      "iv_rank": 441.0,
+      "gini_rank": 78.0
+    },
+    {
+      "feature": "B_17_max",
+      "iv": 0.8740506892384214,
+      "abs_gini": 0.2311271796163465,
+      "iv_rank": 156.0,
+      "gini_rank": 386.0
+    },
+    {
+      "feature": "R_1_delta",
+      "iv": 0.9328857838548984,
+      "abs_gini": 0.2508071785589871,
+      "iv_rank": 137.0,
+      "gini_rank": 361.0
+    },
+    {
+      "feature": "R_2_last",
+      "iv": 0.8740425122259929,
+      "abs_gini": 0.2524211256369262,
+      "iv_rank": 157.0,
+      "gini_rank": 358.0
+    },
+    {
+      "feature": "B_17_last",
+      "iv": 1.2469058595402247,
+      "abs_gini": 0.3329188561365679,
+      "iv_rank": 88.0,
+      "gini_rank": 280.0
+    },
+    {
+      "feature": "R_5_max",
+      "iv": 0.8410751578245229,
+      "abs_gini": 0.2677317965100985,
+      "iv_rank": 163.0,
+      "gini_rank": 340.0
+    }
+  ],
+  "b42_family": [
+    {
+      "feature": "B_42_last",
+      "iv": 0.0101890299449214,
+      "missing_iv_share": 0.0102062668590599,
+      "max_bin_iv_share": 0.98979373314094,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_42_max",
+      "iv": 0.0097169271781433,
+      "missing_iv_share": 0.0110083237018971,
+      "max_bin_iv_share": 0.9889916762981028,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_42_mean",
+      "iv": 0.0097169271781433,
+      "missing_iv_share": 0.0110083237018971,
+      "max_bin_iv_share": 0.9889916762981028,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_42_min",
+      "iv": 0.0097169271781433,
+      "missing_iv_share": 0.0110083237018971,
+      "max_bin_iv_share": 0.9889916762981028,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_42_std",
+      "iv": 0.0095405364442387,
+      "missing_iv_share": 0.010678261125521,
+      "max_bin_iv_share": 0.9893217388744788,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_42_delta",
+      "iv": 0.0091739415617031,
+      "missing_iv_share": 0.0085785451251049,
+      "max_bin_iv_share": 0.991421454874895,
+      "n_bins": 2
+    }
+  ]
+}
