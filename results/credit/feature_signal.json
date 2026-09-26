@@ -1,6 +1,6 @@
 {
-  "commit": "92448a294548e1af1a31fa300306f3326b23277d",
-  "dirty": false,
+  "commit": "7d76e71d2d3e5ffd66c426e68f6e22ab75de94ef",
+  "dirty": true,
   "date": "2026-09-26",
   "all_pass": true,
   "checks": {
@@ -11,9 +11,25 @@
   "features_scored": 1083,
   "n_statements_gini": -0.11677341437950073,
   "features_abs_gini_over_0.5": 127,
-  "median_lift_best_agg_over_last": 0.0250067062895456,
+  "median_lift_best_agg_over_last": 0.026799411978664534,
   "sources_where_agg_beats_last_by_0.02": 100,
+  "numeric_sources_compared": 175,
+  "like_for_like_sources": 137,
+  "like_for_like_median_abs_gini": {
+    "mean": 0.21205888902074377,
+    "max": 0.18898810806657163,
+    "last": 0.17399704591058973,
+    "std": 0.14116211652415944,
+    "min": 0.13597415412823466,
+    "delta": 0.05370039497466195
+  },
   "by_aggregate": [
+    {
+      "agg": "cat_last",
+      "features": 8,
+      "median_abs_gini": 0.2151575923150389,
+      "max_abs_gini": 0.5957527934994196
+    },
     {
       "agg": "mean",
       "features": 176,
@@ -28,8 +44,8 @@
     },
     {
       "agg": "last",
-      "features": 183,
-      "median_abs_gini": 0.17850119991011804,
+      "features": 175,
+      "median_abs_gini": 0.17399704591058973,
       "max_abs_gini": 0.8334966598965037
     },
     {

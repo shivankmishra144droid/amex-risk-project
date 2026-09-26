@@ -29,4 +29,4 @@
 | Features >50% missing (raw columns) | 30 of 188 | `results/credit/eda.json` |
 | Engineered features | 1,085 (+ customer_ID) | `results/credit/features.json` |
 | Best single feature (train) | P_2_last, Gini −0.833 | `results/credit/feature_signal.json` |
-| Strongest aggregate type (median abs Gini) | mean 0.211 (last 0.179, delta 0.054) | `results/credit/feature_signal.json` |
+| Strongest aggregate type (median abs Gini) | mean 0.211 (last 0.174, delta 0.054); same order like-for-like | `results/credit/feature_signal.json` |

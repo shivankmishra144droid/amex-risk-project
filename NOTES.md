@@ -55,18 +55,17 @@ stated limitation, and PSI monitoring (Part 18) partly covers drift.
 ### Q: How did you make sure your features don't leak the target?
 `Part 4 · 2026-09-26 · commit ded4bae`
 
-A: Each customer's features are summaries (latest, mean, min, max, std,
-change) of their own statements, all from before the default performance
-window. The target isn't used and nothing is fitted, so the same features
-can be built for train and holdout without leaking across the split.
-Anything that learns from the data (WoE bins, scalers) will be fitted on the
-training customers only. An independent pandas recomputation of all 1,085
-features for 1,000 random customers matched exactly.
-If pushed: Two assumptions carry this. The first is that Amex's statements
-really all predate the performance window, which the data description
-states but can't be checked independently. The second is the customer-level
-split: row-level splitting would have leaked, because the same customer
-would appear on both sides.
+A: Four things. (1) Each customer's features summarise only their own
+statements (latest, mean, min, max, std, change). (2) All of those
+statements predate the default performance window. (3) The target isn't
+used and nothing is fitted, so building features for train and holdout
+together can't leak across the split. Anything that learns from the data
+(WoE bins, scalers) is fitted on training customers only. (4) The split is
+by customer, so no customer's statements are on both sides.
+If pushed: Point 2 rests on Amex's data description and can't be checked
+independently. Separately from leakage, the aggregation was checked for
+correctness: an independent pandas recomputation of all 1,085 features for
+1,000 random customers matched to float32 precision (rtol 1e-4).
 
 ### Q: Why use Gini and KS for the credit model rather than accuracy?
 `Part 1 · 2026-09-25 · numbers pending Parts 6–7`
@@ -110,13 +109,15 @@ scores 0.69 but is 99% missing, so that number rests on about 1% of
 customers.
 
 ### Q: Why aggregate the statement history instead of using the latest statement?
-`Part 4 · 2026-09-26 · commit ded4bae`
+`Part 4 · 2026-09-26 · commit 7d76e71`
 
 A: A single month can be noisy, and the trend often matters more than the
 level. On train customers, the history mean was the strongest aggregate
-overall (median |Gini| 0.21 against 0.18 for the latest value). For 100 of
-183 source columns, some aggregate beats the latest value by more than 0.02
-Gini. The single best feature is still P_2's latest value (Gini −0.83).
+overall (median |Gini| 0.21 against 0.17 for the latest value), and the
+ordering holds like-for-like on the 137 columns where both are under 5%
+missing. For 100 of 175 numeric source columns, some aggregate beats the
+latest value by more than 0.02 Gini. The single best feature is still
+P_2's latest value (Gini −0.83).
 If pushed: These are univariate numbers. Aggregates are highly correlated
 with each other, so the real test is whether the multivariate model improves,
 which Part 7 answers. "Change" (latest minus first) was weakest (0.05),
@@ -151,7 +152,7 @@ DuckDB's `RANGE BETWEEN INTERVAL` syntax may need adapting.
 ## Tier 3 — Niche
 
 ### Q: How did you build ~1,100 features from 5.5M rows on a 16 GB laptop?
-`Part 4 · 2026-09-26 · commit ded4bae`
+`Part 4 · 2026-09-26 · commit 437c0e3`
 
 A: DuckDB aggregated the parquet in 32 customer hash buckets with 4 threads
 and an 8 GB memory cap (about 19 minutes). The first attempt, with 12 threads

@@ -312,9 +312,11 @@ customers only.)
 
 We measured each feature's Gini on its own:
 
-- **History helps.** For 100 of the 183 source columns, some summary beats
+- **History helps.** For 100 of the 175 numeric source columns, some summary beats
   the latest value by a noticeable margin (more than 0.02 Gini).
 - **The average is the most useful summary overall**, then max, then last.
+  We double-checked this on the 137 columns that are almost never empty, so
+  that both summaries are judged on the same customers, and the order held.
   **Delta is the weakest.** Partly that's because "change over the year"
   means different things for customers with 13 months of history and
   customers with 2.
