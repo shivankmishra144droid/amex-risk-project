@@ -37,6 +37,10 @@ def main() -> int:
     uni["source"] = uni["feature"].str.rsplit("_", n=1).str[0]
     uni["agg"] = uni["feature"].str.rsplit("_", n=1).str[1]
     uni.loc[uni.feature == "n_statements", ["source", "agg"]] = ["n_statements", "count"]
+    # Numeric-coded categoricals: a Gini of category codes treats them as ordinal, so keep
+    # them out of the numeric comparison (reported separately as cat_last).
+    is_cat = uni["source"].isin(c["categorical_cols"])
+    uni.loc[is_cat & (uni["agg"] == "last"), "agg"] = "cat_last"
 
     out = resolve(OUT)
     out.mkdir(parents=True, exist_ok=True)
@@ -47,12 +51,19 @@ def main() -> int:
               .sort_values("median_abs_gini", ascending=False).reset_index())
     by_agg.to_csv(out / "gini_by_aggregate.csv", index=False)
 
-    num_aggs = [a for a in c["numeric_aggs"]]
-    per_source = uni[uni["agg"].isin(num_aggs)].pivot_table(
-        index="source", columns="agg", values="abs_gini")
+    num = uni[uni["agg"].isin(c["numeric_aggs"])]  # numeric sources only
+    per_source = num.pivot_table(index="source", columns="agg", values="abs_gini")
     best_agg = per_source.idxmax(axis=1).value_counts().rename("sources_where_best").reset_index()
     best_agg.to_csv(out / "best_aggregate_per_source.csv", index=False)
     lift = (per_source.max(axis=1) - per_source["last"]).dropna()
+
+    # Like-for-like: each Gini is scored on that feature's non-null rows, and _last is null
+    # more often than _mean. Restrict to sources where both are <5% missing, so the
+    # last-vs-mean comparison is on (nearly) the same customers.
+    miss = num.pivot_table(index="source", columns="agg", values="missing_share_last")
+    comparable = miss.index[(miss["last"] < 0.05) & (miss["mean"] < 0.05)]
+    like_for_like = (per_source.loc[comparable].median()
+                     .sort_values(ascending=False).rename("median_abs_gini"))
 
     n_stat = uni.loc[uni.feature == "n_statements", "gini"].iloc[0]
     checks = {
@@ -67,6 +78,8 @@ def main() -> int:
     print(best_agg.to_string(index=False))
     print(f"n_statements gini={n_stat:.4f}; median lift of best agg over last = {lift.median():.4f}; "
           f"sources where some agg beats last by >0.02: {(lift > 0.02).sum()} of {len(lift)}")
+    print(f"like-for-like ({len(comparable)} sources with last and mean <5% missing):")
+    print(like_for_like.to_string())
     print(uni.head(10)[["feature", "gini", "missing_share_last"]].to_string(index=False))
 
     write_metrics({
@@ -76,6 +89,9 @@ def main() -> int:
         "features_abs_gini_over_0.5": int((uni["abs_gini"] > 0.5).sum()),
         "median_lift_best_agg_over_last": float(lift.median()),
         "sources_where_agg_beats_last_by_0.02": int((lift > 0.02).sum()),
+        "numeric_sources_compared": int(len(lift)),
+        "like_for_like_sources": int(len(comparable)),
+        "like_for_like_median_abs_gini": like_for_like.to_dict(),
         "by_aggregate": by_agg.to_dict("records"),
         "top10": uni.head(10)[["feature", "gini"]].to_dict("records"),
     }, "results/credit/feature_signal.json")
