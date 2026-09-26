@@ -9,12 +9,14 @@ dependencies = [
     "duckdb>=1.5.5",
     "matplotlib>=3.11.2",
     "numpy",
+    "optbinning>=1.0.0",
     "pandas",
     "pyarrow",
     "pyyaml",
     "scikit-learn",
     "scipy",
     "seaborn>=0.13.2",
+    "statsmodels>=0.15.0",
 ]
 
 [build-system]
