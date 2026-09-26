@@ -198,8 +198,9 @@ def main() -> int:
 
     for name, passed in checks.items():
         print(f"{'PASS' if passed else 'FAIL'}  {name}")
+    built = "" if args.skip_build else f" built in {build_s:.0f}s"
     print(f"rows={shape['rows']:,} columns={shape['columns']} (expected {shape['expected_columns']}) "
-          f"size={shape['parquet_gb']:.2f} GB built in {build_s:.0f}s" if not args.skip_build else "")
+          f"size={shape['parquet_gb']:.2f} GB{built}")
     print(f"all-null columns: {shape['all_null_columns']}  inf columns: {shape['inf_columns']}")
     print(f"recompute: {recompute['columns_compared']} columns x {recompute['sample_customers']} "
           f"customers, mismatches: {recompute['mismatched_columns']}")
