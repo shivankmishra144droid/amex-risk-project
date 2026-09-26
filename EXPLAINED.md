@@ -76,7 +76,7 @@ riskier.
 
 ---
 
-## Part 2 — Getting the credit data ready (in progress)
+## Part 2 — Getting the credit data ready (done)
 
 ### The raw data
 
@@ -169,3 +169,77 @@ Rules that make the holdout trustworthy:
 - **Fixed seed:** the split is saved to a file and reused by every model, so
   the scorecard, GBM and neural network are all compared on exactly the same
   holdout customers.
+
+### What happened when we ran it
+
+- **Conversion:** the 16.4 GB CSV became a **3.0 GB** parquet file in about
+  80 seconds. The row counts were checked on both sides: 5,531,451 rows in,
+  5,531,451 rows out, nothing lost or duplicated.
+- **Target table:** 458,913 customers, of whom **118,828 defaulted (25.9%)**.
+  Every customer with statements has a label and vice versa, so no one is
+  silently dropped.
+- **Holdout split:** **367,130 training** customers and **91,783 holdout**
+  customers, both with exactly a 25.9% default rate. Running it again gives
+  exactly the same split.
+
+**Why a random split rather than a date-based one?** Banks usually test on a
+*later* time period ("out-of-time"), because customers change over time.
+Here, every labelled customer comes from the same 13-month window, so there's
+no later period to test on. That's a known limitation of this dataset, and
+it's written down as one.
+
+---
+
+## Part 3 — Exploring the credit data (done)
+
+**What:** Before building any model, we looked at the data to learn what's
+in it: what's missing, how much history each customer has, and which columns
+seem to matter. This is called **EDA** (exploratory data analysis). The
+walkthrough with charts is in `notebooks/03_eda_credit.ipynb`.
+
+**Why:** So that modelling decisions are based on what the data actually
+looks like, not assumptions. Also, surprisingly good results are more often
+a bug than a breakthrough, so it helps to know early what "normal" looks like.
+
+**One rule we followed:** anything that uses the default labels was worked
+out on the **training customers only**. If we'd looked at the holdout
+customers to decide which columns are useful, the final holdout score would
+be slightly flattering, because we'd have peeked at the answers.
+
+### What we found
+
+1. **Most customers have a full year of history, and they're safer.** 84%
+   of customers have all 13 monthly statements, and they default at 23%.
+   Customers with shorter histories default at 31–46%. So "how many
+   statements does this customer have?" is itself a useful piece of
+   information, and it'll become a feature.
+
+2. **Lots of gaps, and the gaps mean something.** 30 of the 188 columns are
+   more than half empty, mostly delinquency (late-payment) columns. A
+   delinquency field is probably empty because there was no delinquency to
+   record. So an empty value is information in itself, and we won't just
+   fill it in with an average (which would erase that information).
+
+3. **Some columns are very predictive on their own.** We measured each
+   column's Gini *by itself*, using each customer's most recent statement.
+   The best, **P_2 (a payment column), scores −0.83**. The minus sign means
+   "higher P_2 = safer customer". 32 columns score above 0.5 on their own.
+
+   Numbers that good can be a warning sign of **leakage** (the data
+   accidentally containing the answer). Here it looks genuine: these
+   columns come from before the default period, and this dataset is known
+   to be very predictive. We'll keep checking in the next parts.
+
+4. **A strong number from very few customers isn't trustworthy.** Column
+   B_42 scores 0.69, but it's filled in for only about 1% of customers. A
+   good score on 1% of people says little about everyone else.
+
+5. **The two text columns matter too.** For example, customers with D_63 =
+   "CR" default at 18%, while "CL" defaults at 31%. These columns have only
+   4–6 possible values, which is why the credit model doesn't need the
+   fancier "embedding" technique that the fraud side will use.
+
+**What this means for the next step (features):** add the statement count,
+keep "missing" as information, and summarise each customer's history (latest
+value, average, lowest, highest, how much it varies, and whether it's rising
+or falling).

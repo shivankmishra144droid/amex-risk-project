@@ -24,6 +24,34 @@ Each entry is tagged `Part N · date/commit`.
 
 ## Tier 1 — Almost certainly asked
 
+### Q: How is "default" defined in your credit model?
+`Part 2 · 2026-09-26 · commit 06d16eb`
+
+A: Following Amex's definition, a customer defaults if they fail to pay the
+amount due within 120 days of their latest statement, observed over an
+18-month performance window after that statement. The features come from the
+observation window before it: up to 13 monthly statements (Mar 2017 to Mar
+2018). 118,828 of 458,913 customers (25.9%) default.
+If pushed: The definition is a choice, not a fact. A 90-day definition would
+label different customers bad and give a different model. The 25.9% rate is
+inflated, because Amex subsampled non-defaulters at 5%, so predicted
+probabilities need re-weighting before they mean anything for a real
+portfolio. This is also a behavioural model of approved customers only, so
+there's no reject inference.
+
+### Q: How did you validate? Why a random split and not out-of-time?
+`Part 2 · 2026-09-26 · commit 06d16eb`
+
+A: 20% of customers (91,783) are held out once, stratified so both sides have
+the same 25.9% default rate, and split by customer rather than by row, so no
+customer's statements are on both sides. It's saved with a fixed seed so
+every model is scored on the same holdout. All tuning happens on the 80%.
+If pushed: Out-of-time validation is the industry standard, because
+populations drift. Here every labelled customer shares the same statement
+window (2017-03 to 2018-03). Kaggle's later-period test set was never
+released with labels, so a clean out-of-time split isn't possible. That's a
+stated limitation, and PSI monitoring (Part 18) partly covers drift.
+
 ### Q: Why use Gini and KS for the credit model rather than accuracy?
 `Part 1 · 2026-09-25 · numbers pending Parts 6–7`
 
@@ -51,6 +79,31 @@ Tier 3 entry on how PR-AUC is computed.
 ---
 
 ## Tier 2 — Likely if the conversation goes deeper
+
+### Q: A single feature has Gini 0.83. Isn't that leakage?
+`Part 3 · 2026-09-26 · commit 06d16eb`
+
+A: P_2 alone scores Gini −0.83 on train customers' latest statement, and 32
+features exceed 0.5 on their own. It was checked rather than assumed: the
+features come from statements before the performance window, and the Amex
+data is known to be highly predictive (top competition models reach AUC
+≈ 0.96). The negative sign just means a higher P_2 goes with lower risk.
+If pushed: It isn't proven clean, only plausible. Part 5 flags every
+IV > 0.5 for a closer look. Some high univariate Ginis are fragile: B_42
+scores 0.69 but is 99% missing, so that number rests on about 1% of
+customers.
+
+### Q: How do you handle missing values?
+`Part 3 · 2026-09-26 · commit 06d16eb`
+
+A: 30 of 188 features are more than 50% missing, mostly delinquency (D_)
+fields. That's likely informative, since a delinquency field is empty when
+there was nothing to record. So missing isn't imputed away: WoE binning gives
+it its own bin (and its own default rate), and GBMs route missing values
+natively. For example, D_64 missing defaults at 29.9% against 17.8% for
+`O`.
+If pushed: For the Keras MLP, missing values do need filling. The plan is to
+fill them and add a missing-indicator column, so the information isn't lost.
 
 ### Q: Why DuckDB for the SQL layer rather than SQLite or Postgres?
 `Part 1 · 2026-09-25`

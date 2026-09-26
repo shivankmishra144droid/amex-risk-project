@@ -1,0 +1,135 @@
+{
+  "commit": "06d16eb86359b0dd4034421114fca768131b1044",
+  "dirty": false,
+  "date": "2026-09-26",
+  "all_pass": true,
+  "checks": {
+    "outputs_written": true
+  },
+  "customers": 458913,
+  "train_customers_last_statement": 367130,
+  "features": 188,
+  "features_over_50pct_missing": 30,
+  "share_with_13_statements": 0.8411921213824842,
+  "top5_univariate": [
+    {
+      "feature": "P_2",
+      "gini": -0.8334966598965037
+    },
+    {
+      "feature": "D_48",
+      "gini": 0.7538606884134247
+    },
+    {
+      "feature": "D_61",
+      "gini": 0.7005344701532847
+    },
+    {
+      "feature": "B_18",
+      "gini": -0.6985438938528916
+    },
+    {
+      "feature": "D_77",
+      "gini": -0.6979046522682284
+    }
+  ],
+  "features_abs_gini_over_0.5": 32,
+  "group_summary": [
+    {
+      "group": "Balance",
+      "features": 40,
+      "median_missing": 8.343199641464016e-05,
+      "over_50pct": 4,
+      "median_abs_gini": 0.4721610586343825,
+      "max_abs_gini": 0.6985438938528916
+    },
+    {
+      "group": "Delinquency",
+      "features": 96,
+      "median_missing": 0.031947494427773115,
+      "over_50pct": 23,
+      "median_abs_gini": 0.15604129575604797,
+      "max_abs_gini": 0.7538606884134247
+    },
+    {
+      "group": "Payment",
+      "features": 3,
+      "median_missing": 0.008313370216964766,
+      "over_50pct": 0,
+      "median_abs_gini": 0.41085999384794625,
+      "max_abs_gini": 0.8334966598965037
+    },
+    {
+      "group": "Risk",
+      "features": 28,
+      "median_missing": 0.0,
+      "over_50pct": 2,
+      "median_abs_gini": 0.07470726251328641,
+      "max_abs_gini": 0.40961493580884767
+    },
+    {
+      "group": "Spend",
+      "features": 21,
+      "median_missing": 0.0,
+      "over_50pct": 1,
+      "median_abs_gini": 0.14994449701613966,
+      "max_abs_gini": 0.5128971834509122
+    }
+  ],
+  "categoricals": {
+    "D_63": [
+      {
+        "D_63": "CL",
+        "customers": 28237,
+        "default_rate": 0.31451641463328256
+      },
+      {
+        "D_63": "CO",
+        "customers": 275909,
+        "default_rate": 0.27045148944035896
+      },
+      {
+        "D_63": "CR",
+        "customers": 58520,
+        "default_rate": 0.176161995898838
+      },
+      {
+        "D_63": "XL",
+        "customers": 650,
+        "default_rate": 0.44
+      },
+      {
+        "D_63": "XM",
+        "customers": 1229,
+        "default_rate": 0.30349877949552484
+      },
+      {
+        "D_63": "XZ",
+        "customers": 2585,
+        "default_rate": 0.22940038684719535
+      }
+    ],
+    "D_64": [
+      {
+        "D_64": "<missing>",
+        "customers": 8038,
+        "default_rate": 0.29883055486439414
+      },
+      {
+        "D_64": "O",
+        "customers": 195941,
+        "default_rate": 0.17834960523831153
+      },
+      {
+        "D_64": "R",
+        "customers": 57016,
+        "default_rate": 0.33573032131331554
+      },
+      {
+        "D_64": "U",
+        "customers": 106135,
+        "default_rate": 0.3634239412069534
+      }
+    ]
+  }
+}

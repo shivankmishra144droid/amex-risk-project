@@ -1,7 +1,7 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check sanity-results credit-data
+.PHONY: setup check sanity-results credit-data credit-eda
 
 setup:
 	uv sync
@@ -20,3 +20,8 @@ credit-data:
 	uv run python -m src.credit.ingest
 	uv run python -m src.credit.target
 	uv run python -m src.credit.split
+
+# Part 3: credit EDA tables/plots, then re-execute the notebook that walks through them.
+credit-eda:
+	uv run python -m src.credit.eda
+	uv run jupyter nbconvert --to notebook --execute --inplace notebooks/03_eda_credit.ipynb
