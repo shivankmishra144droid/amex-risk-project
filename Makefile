@@ -1,7 +1,7 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check sanity-results credit-data credit-eda
+.PHONY: setup check sanity-results credit-data credit-eda credit-features
 
 setup:
 	uv sync
@@ -25,3 +25,8 @@ credit-data:
 credit-eda:
 	uv run python -m src.credit.eda
 	uv run jupyter nbconvert --to notebook --execute --inplace notebooks/03_eda_credit.ipynb
+
+# Part 4: per-customer aggregates (+ correctness checks), then train-only signal report.
+credit-features:
+	uv run python -m src.credit.features
+	uv run python -m src.credit.feature_signal

@@ -4,6 +4,15 @@ credit:
   statements: data/processed/credit_statements.parquet   # one row per customer per statement
   labels: data/processed/credit_labels.parquet           # one row per customer: customer_ID, target
   split: data/processed/credit_split.parquet             # one row per customer: customer_ID, split
+  features: data/processed/credit_features.parquet       # one row per customer: aggregated history
+
+  # Categorical columns (Kaggle data description). Numeric-coded ones stay float;
+  # they get last + nunique only, since a mean of category codes is meaningless.
+  categorical_cols: [B_30, B_38, D_114, D_116, D_117, D_120, D_126, D_63, D_64, D_66, D_68]
+  # Per-customer aggregates of every numeric column. delta = last - first statement.
+  numeric_aggs: [last, mean, min, max, std, delta]
+  feature_chunks: 8            # customers processed in hash buckets to cap aggregation memory
+  feature_check_sample: 1000   # customers recomputed independently in pandas (step 4.2)
 
   # Non-float columns in the raw CSV; every other feature is read as float32.
   string_cols: [D_63, D_64]
