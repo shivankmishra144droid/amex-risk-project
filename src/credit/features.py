@@ -16,6 +16,7 @@ all-null or infinite columns. 4.2 an independent pandas recomputation on a
 random sample of customers matches (float32 tolerance).
 """
 
+import argparse
 import shutil
 import sys
 import time
@@ -141,8 +142,7 @@ def check_recompute(con, cfg: dict, nums: list[str], cats: list[str], seed: int)
     g = raw.groupby(idc, sort=True)
     first, last = g.head(1).set_index(idc), g.tail(1).set_index(idc)  # keep NaNs, unlike .last()
 
-    ref = pd.DataFrame(index=sorted(ids))
-    ref["n_statements"] = g.size()
+    ref = {"n_statements": g.size()}
     for f in nums:
         ref[f"{f}_last"] = last[f]
         ref[f"{f}_mean"] = g[f].mean()
@@ -153,12 +153,14 @@ def check_recompute(con, cfg: dict, nums: list[str], cats: list[str], seed: int)
     for f in cats:
         ref[f"{f}_last"] = last[f]
         ref[f"{f}_nunique"] = g[f].nunique()
+    ref = pd.DataFrame(ref).loc[sorted(ids)]
     ours = ours.set_index(idc).loc[ref.index, ref.columns]
 
     mismatched = []
     for col in ref.columns:
         a, b = ours[col], ref[col]
-        if a.dtype == object or b.dtype == object:
+        numeric = pd.api.types.is_numeric_dtype(a) and pd.api.types.is_numeric_dtype(b)
+        if not numeric:
             same = (a.fillna("<NA>").astype(str) == b.fillna("<NA>").astype(str)).all()
         else:
             same = np.allclose(a.to_numpy(float), b.to_numpy(float),
@@ -174,12 +176,21 @@ def check_recompute(con, cfg: dict, nums: list[str], cats: list[str], seed: int)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-build", action="store_true",
+                        help="re-run the checks on the existing feature table (~20 min saved)")
+    args = parser.parse_args()
+
     cfg = load_config("credit")
     seed = set_seed()
     con = duck(cfg)
 
     t0 = time.time()
-    nums, cats = build(con, cfg)
+    if args.skip_build:
+        c = cfg["credit"]
+        nums, cats = column_plan(con, f"read_parquet('{resolve(c['statements']).as_posix()}')", c)
+    else:
+        nums, cats = build(con, cfg)
     build_s = time.time() - t0
     shape = check_shape(con, cfg, nums, cats)
     recompute = check_recompute(con, cfg, nums, cats, seed)
@@ -188,12 +199,13 @@ def main() -> int:
     for name, passed in checks.items():
         print(f"{'PASS' if passed else 'FAIL'}  {name}")
     print(f"rows={shape['rows']:,} columns={shape['columns']} (expected {shape['expected_columns']}) "
-          f"size={shape['parquet_gb']:.2f} GB built in {build_s:.0f}s")
+          f"size={shape['parquet_gb']:.2f} GB built in {build_s:.0f}s" if not args.skip_build else "")
     print(f"all-null columns: {shape['all_null_columns']}  inf columns: {shape['inf_columns']}")
     print(f"recompute: {recompute['columns_compared']} columns x {recompute['sample_customers']} "
           f"customers, mismatches: {recompute['mismatched_columns']}")
 
-    write_metrics({"all_pass": all(checks.values()), "checks": checks, "build_seconds": round(build_s),
+    timing = {} if args.skip_build else {"build_seconds": round(build_s)}
+    write_metrics({"all_pass": all(checks.values()), "checks": checks, **timing,
                    **shape, **recompute}, "results/credit/features.json")
     return 0 if all(checks.values()) else 1
 
