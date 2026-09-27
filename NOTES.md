@@ -67,6 +67,24 @@ independently. Separately from leakage, the aggregation was checked for
 correctness: an independent pandas recomputation of all 1,085 features for
 1,000 random customers matched to float32 precision (rtol 1e-4).
 
+### Q: What are WoE and IV, and why build the scorecard on them?
+`Part 5 · 2026-09-27 · commit dcb91a7`
+
+A: Each feature is cut into bins (for example, ranges of P_2). A bin's WoE
+(weight of evidence) is the log of its share of goods over its share of
+bads, so it measures how strongly that bin points to "safe" or "risky".
+IV (information value) adds up how different the goods and bads are
+across the bins: one number for how predictive the feature is. A WoE
+scorecard feeds the bins' WoE values into a logistic regression. That
+turns non-linear, missing-heavy features into a linear, monotonic and
+explainable model, which is why it's the regulatory standard. Here, 1,085
+features were binned on 367,130 train customers. P_2_last has the top IV,
+3.70.
+If pushed: The sign convention varies. optbinning uses ln(%good/%bad), so
+a higher WoE means safer and every scorecard coefficient should be
+negative. Binning also throws away within-bin ranking, which is one reason
+a GBM usually beats a scorecard.
+
 ### Q: Why use Gini and KS for the credit model rather than accuracy?
 `Part 1 · 2026-09-25 · numbers pending Parts 6–7`
 
@@ -108,6 +126,25 @@ IV > 0.5 for a closer look. Some high univariate Ginis are fragile: B_42
 scores 0.69 but is 99% missing, so that number rests on about 1% of
 customers.
 
+### Q: 312 features have IV > 0.5, the "suspicious" threshold. How did you check them?
+`Part 5 · 2026-09-27 · commit dcb91a7`
+
+A: The rule of thumb says IV > 0.5 may mean leakage. On Amex it fires on
+312 of 1,085 features because the data is genuinely very predictive. So
+each flagged feature got evidence rather than a verdict:
+- **Stability:** I fitted the bins on 80% of train and measured IV on the
+  other 20%. 311 of 312 fell within 0.8–1.25 (the 1st–99th percentile was
+  0.93–1.04).
+- **Recomputation:** the IV was recomputed independently to 1e-16.
+- **Monotonicity:** every numeric feature's WoE is monotonic.
+- **Where the IV comes from:** I checked whether it sits in the Missing bin
+  or in one small bin.
+If pushed: The one failure, R_5_delta, was fragile binning rather than
+leakage. Its IV of 0.62 came from one bin holding 5.003% of customers,
+right at the 5% minimum bin size. On the 80% refit that bin isn't
+allowed, and IV drops to 0.005. It's excluded. None of this proves there's
+no leakage; it rules out the usual symptoms.
+
 ### Q: Why aggregate the statement history instead of using the latest statement?
 `Part 4 · 2026-09-26 · commit 7d76e71`
 
@@ -133,7 +170,8 @@ fields. That's likely informative, since a delinquency field is empty when
 there was nothing to record. So missing isn't imputed away: WoE binning gives
 it its own bin (and its own default rate), and GBMs route missing values
 natively. For example, D_64 missing defaults at 29.9% against 17.8% for
-`O`.
+`O`. In the scorecard, D_77_last (47% missing) gets its own Missing-bin
+WoE of −0.50, rather than the neutral 0 that optbinning uses by default.
 If pushed: For the Keras MLP, missing values do need filling. The plan is to
 fill them and add a missing-indicator column, so the information isn't lost.
 
@@ -150,6 +188,45 @@ DuckDB's `RANGE BETWEEN INTERVAL` syntax may need adapting.
 ---
 
 ## Tier 3 — Niche
+
+### Q: Why do IV and univariate Gini rank some features very differently?
+`Part 5 · 2026-09-27 · commit dcb91a7`
+
+A: The rank correlation is 0.85 over 1,070 features, but 0.94 on the 801
+features that are under 5% missing. Two things drive the gap.
+- Univariate Gini was scored on non-missing rows only, while IV includes
+  the Missing bin. B_42 has Gini 0.69 on the 1% of customers where it's
+  filled in, but IV 0.01 across everyone.
+- On sparse, tie-heavy features, IV rewards a small, very pure tail while
+  Gini loses to the ties. R_5_max has 87% of values identical, IV 0.84 and
+  Gini 0.27.
+If pushed: Neither measure is wrong; they answer different questions.
+For a scorecard, IV is the relevant one, because the model sees the bins,
+missing included.
+
+### Q: Does Amex's subsampling of non-defaulters bias WoE and IV?
+`Part 5 · 2026-09-27`
+
+A: Not in expectation. WoE and IV use only within-class shares (% of
+goods and % of bads in each bin). Uniform random subsampling of goods
+leaves the goods' distribution unchanged; it just adds noise. What it does
+bias is the default rate (25.9%) and the logistic intercept, so predicted
+probabilities are too high until they're re-weighted or calibrated.
+If pushed: This assumes the 5% subsample was uniform random, which Amex
+states but can't be verified.
+
+### Q: What's the trap with missing values in optbinning's WoE transform?
+`Part 5 · 2026-09-27 · commit ddb25b2`
+
+A: By default, `transform(metric="woe")` maps missing values to WoE 0, not
+to the Missing bin's WoE. The binning table's IV counts the missing-value
+signal, but the model input silently drops it. D_77_last is 47% missing,
+and its Missing bin has WoE −0.50. A smoke test caught this before the full
+run. The fix is `metric_missing="empirical"`, and a recompute check
+confirms IV from the transformed column matches the table.
+If pushed: Tiny Missing bins get noisy empirical WoE. 5 features have a
+Missing bin under 500 customers with |WoE| > 1, and 2 of those are
+shortlisted (S_23_last, S_25_max). The effect is small, but worth watching.
 
 ### Q: How did you build ~1,100 features from 5.5M rows on a 16 GB laptop?
 `Part 4 · 2026-09-26 · commit 437c0e3`

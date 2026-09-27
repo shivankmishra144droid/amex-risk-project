@@ -328,3 +328,95 @@ We measured each feature's Gini on its own:
 These are one-feature-at-a-time numbers. Many of these features overlap
 heavily (P_2's mean and min tell similar stories), so the real test of
 whether all this helps is when the models combine them in Parts 6–7.
+
+---
+
+## Part 5 — Bins, WoE and IV: finding the useful features (done)
+
+**What:** A traditional credit **scorecard** doesn't use raw numbers. It
+first chops each feature into a handful of ranges called **bins** (for
+example, "P_2 below 0.22", "0.22 to 0.35", and so on), then scores each bin
+by how risky its customers are.
+
+- **WoE (weight of evidence)** is that score for one bin. It compares the
+  share of good customers in the bin with the share of bad customers. In
+  the convention used here, **a positive WoE means safer than average and a
+  negative WoE means riskier**. For P_2, the riskiest bin (89% of those
+  customers defaulted) has WoE −3.16.
+- **IV (information value)** adds up how different the good and bad
+  customers look across all the bins of one feature. **One number for "how
+  useful is this feature?"** Rough guide: below 0.02 useless, 0.1–0.3
+  medium, above 0.5 very strong (or suspiciously strong).
+
+**Why bins?** They make the model simple and explainable: "you lost points
+because your payment ratio falls in the riskiest band". Regulators and risk
+teams like that. Bins also handle messy data: missing values get their own
+bin, and extreme values don't distort anything.
+
+**One rule:** the bins are **fitted on training customers only**. Choosing
+bins involves looking at who defaulted, so fitting them on holdout
+customers would leak the answers.
+
+### Two traps we caught before running it
+
+A quick test on 4 features, before touching all 1,085, found:
+
+1. **The tool quietly ignores missing values unless told otherwise.** When
+   converting data into WoE, it gives every missing value a neutral score
+   of 0 by default. But in D_77, 47% of customers are missing, and those
+   customers are noticeably riskier (their bin's real WoE is −0.50). Using
+   the default would have thrown that information away. We switched the
+   setting so missing values keep their real score.
+2. **The sign is flipped compared with some textbooks.** Here, higher WoE
+   means safer. That matters for Part 6: every weight in the scorecard
+   should come out **negative** (riskier bins push the default probability
+   up). A positive weight will be a red flag.
+
+### What we found
+
+- **All 1,085 features were binned**, with no failures, in about 9 minutes.
+  The data was read one column at a time because the laptop had only about
+  1 GB of free memory at the time.
+- **Spread of usefulness:** 203 features are basically useless (IV below
+  0.02), and **312 are "very strong" (IV above 0.5)**. The strongest is
+  P_2's latest value, with IV 3.70.
+- **Is "very strong" suspicious?** The textbook says IV above 0.5 might
+  mean leakage. So we tested every one of those 312:
+  - **Stable?** We re-fitted each on 80% of the training customers and
+    measured it on the other 20%. **311 of 312 held up.** The odd one out,
+    R_5_delta, depended on a bin sitting exactly at the minimum allowed
+    size (5.003% of customers against a 5% limit). With slightly less
+    data, that bin wasn't allowed any more and the feature's value
+    collapsed. That's a fragile feature, not leakage, and it was dropped.
+  - **Correct?** We re-calculated IV a different way for 20 features, and
+    every one matched.
+  - **Sensible?** Every feature's bins go steadily from risky to safe (or
+    the reverse), with no zig-zags.
+- **Shortlist for the scorecard:** features with IV of at least 0.1 that
+  aren't near-copies of each other. When two features were more than 80%
+  correlated, we kept the more useful one. **266 features** made it.
+
+### The audit, and one check that "failed"
+
+We compared each feature's IV rank with its Gini rank from Part 4, expecting
+the two to agree (the pass bar was a correlation of at least 0.9). They
+agreed at **0.85**, so the check technically failed. Looking into why:
+
+- **Mostly-empty features.** Part 4's Gini only looked at customers who had
+  a value, while IV looks at everyone, missing included. B_42 looked
+  brilliant in Part 4 (Gini 0.69), but it's filled in for only 1% of
+  customers, so across everyone its IV is a tiny 0.01. IV is the more honest
+  number here. On features that are rarely missing, the two agree at 0.94.
+- **Features that are mostly one value.** For R_5, 87% of customers have
+  the same value, but a small group at the extreme defaults 91% of the
+  time. IV loves that small, very risky group. Gini, which ranks everyone,
+  gets little from all the tied values.
+
+So the "failure" is two measuring sticks behaving differently, not a bug.
+It's recorded as a FAIL with the explanation, rather than quietly
+changing the pass bar after the fact.
+
+**A small trade-off to know about:** bins must hold at least 5% of
+customers, which keeps them stable. The cost is that a very rare but very
+risky group (under 5%) can't get its own bin. That cost one feature,
+R_5_last, its signal.
