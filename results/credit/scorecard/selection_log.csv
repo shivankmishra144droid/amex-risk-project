@@ -1,0 +1,267 @@
+candidate,n_selected_before,val_gini,max_vif,decision,reason
+P_2_last,0,0.8292961755389636,1.0,accept,gain 0.8293
+D_48_last,1,0.8461429262977571,2.2930928189127133,accept,gain 0.0168
+B_18_last,2,0.8611963376126721,2.7781443535590378,accept,gain 0.0151
+D_44_mean,3,0.8613433382566102,,reject,gain 0.0001 < 0.001
+B_9_last,3,0.8661885454332166,2.8010106549231972,accept,gain 0.0050
+R_1_mean,4,0.8686571196917454,3.0492997491959595,accept,gain 0.0025
+D_61_max,5,,,reject,positive coefficient: ['D_61_max']
+B_1_last,5,0.8722480359061411,3.3964439773328396,accept,gain 0.0036
+B_2_min,6,0.8731939196307485,,reject,gain 0.0009 < 0.001
+B_3_std,6,0.8729039644613474,,reject,gain 0.0007 < 0.001
+D_62_mean,6,0.8734796019222446,3.3964480658859784,accept,gain 0.0012
+B_7_max,7,0.8737715835138411,,reject,gain 0.0003 < 0.001
+B_4_last,7,0.8747652577491858,4.4400497680880635,accept,gain 0.0013
+B_40_last,8,,,reject,positive coefficient: ['B_40_last']
+D_61_min,8,,,reject,positive coefficient: ['D_61_min']
+D_74_mean,8,,,reject,positive coefficient: ['D_74_mean']
+B_3_delta,8,,,reject,positive coefficient: ['B_18_last']
+B_1_max,8,0.874737073281546,,reject,gain -0.0000 < 0.001
+D_77_min,8,0.8753507525193767,,reject,gain 0.0006 < 0.001
+B_17_mean,8,,,reject,positive coefficient: ['B_17_mean']
+R_1_last,8,0.877242885089708,4.444806452059461,accept,gain 0.0025
+B_22_mean,9,0.8772422739922607,,reject,gain -0.0000 < 0.001
+R_10_std,9,0.8772362408462371,,reject,gain -0.0000 < 0.001
+D_77_last,9,0.8773507322589982,,reject,gain 0.0001 < 0.001
+S_3_mean,9,0.8836697902160018,4.459121603565917,accept,gain 0.0064
+D_44_min,10,,,reject,positive coefficient: ['D_44_min']
+S_25_std,10,0.8843320680352509,,reject,gain 0.0007 < 0.001
+B_9_min,10,,,reject,positive coefficient: ['B_9_min']
+B_6_max,10,,,reject,positive coefficient: ['B_6_max']
+B_11_min,10,,,reject,positive coefficient: ['B_11_min']
+D_55_std,10,,,reject,positive coefficient: ['B_18_last']
+D_44_delta,10,0.8858246966103194,4.4592082016759305,accept,gain 0.0022
+D_55_delta,11,0.8862825719419298,,reject,gain 0.0005 < 0.001
+D_53_last,11,0.8858223406182744,,reject,gain -0.0000 < 0.001
+D_39_std,11,,,reject,positive coefficient: ['B_18_last']
+B_19_std,11,,,reject,positive coefficient: ['B_18_last']
+S_7_last,11,0.8861484254829737,,reject,gain 0.0003 < 0.001
+B_2_max,11,,,reject,positive coefficient: ['B_2_max']
+B_3_min,11,,,reject,positive coefficient: ['B_3_min']
+B_33_max,11,,,reject,positive coefficient: ['B_33_max']
+B_20_min,11,,,reject,positive coefficient: ['B_20_min']
+B_20_delta,11,,,reject,positive coefficient: ['B_18_last']
+B_4_delta,11,0.8877517309159839,4.498781536283759,accept,gain 0.0019
+P_3_mean,12,0.8880527569419676,,reject,gain 0.0003 < 0.001
+B_14_last,12,,,reject,positive coefficient: ['B_14_last']
+R_2_last,12,0.8896712927297508,4.499349329454327,accept,gain 0.0019
+B_23_delta,13,0.8897115694322533,,reject,gain 0.0000 < 0.001
+D_52_min,13,0.8900929557333892,,reject,gain 0.0004 < 0.001
+D_41_last,13,,,reject,positive coefficient: ['B_18_last']
+P_2_delta,13,0.8896956751335559,,reject,gain 0.0000 < 0.001
+B_25_last,13,,,reject,positive coefficient: ['B_25_last']
+B_22_last,13,0.8899103269552655,,reject,gain 0.0002 < 0.001
+S_15_max,13,0.8900737666970402,,reject,gain 0.0004 < 0.001
+S_23_last,13,0.8906213955249409,,reject,gain 0.0010 < 0.001
+B_19_delta,13,0.8897516020801153,,reject,gain 0.0001 < 0.001
+B_11_delta,13,0.8898298321618072,,reject,gain 0.0002 < 0.001
+D_75_delta,13,0.8897795818877605,,reject,gain 0.0001 < 0.001
+B_17_std,13,,,reject,positive coefficient: ['B_17_std']
+P_3_min,13,0.8899446291232922,,reject,gain 0.0003 < 0.001
+B_40_std,13,0.8897671889083993,,reject,gain 0.0001 < 0.001
+R_8_mean,13,,,reject,positive coefficient: ['R_8_mean']
+D_39_last,13,,,reject,positive coefficient: ['B_18_last']
+S_22_last,13,,,reject,positive coefficient: ['S_22_last']
+S_7_std,13,,,reject,positive coefficient: ['S_7_std']
+D_84_std,13,,,reject,positive coefficient: ['D_84_std']
+B_9_delta,13,0.8897432926921858,,reject,gain 0.0001 < 0.001
+S_25_last,13,0.8900888433166063,,reject,gain 0.0004 < 0.001
+D_42_max,13,0.8925547166397201,4.4994076421672675,accept,gain 0.0029
+P_3_last,14,0.8929553611580483,,reject,gain 0.0004 < 0.001
+D_58_std,14,0.892700384591584,,reject,gain 0.0001 < 0.001
+D_70_mean,14,0.892598454306067,,reject,gain 0.0000 < 0.001
+S_22_max,14,,,reject,positive coefficient: ['S_22_max']
+D_78_last,14,0.8926028568980526,,reject,gain 0.0000 < 0.001
+D_51_mean,14,0.8939986928260482,4.524856659081469,accept,gain 0.0014
+B_20_std,15,,,reject,positive coefficient: ['B_20_std']
+D_45_max,15,0.8943559081092882,,reject,gain 0.0004 < 0.001
+B_16_delta,15,,,reject,positive coefficient: ['B_16_delta']
+R_3_mean,15,0.8959016541200113,4.537547609725404,accept,gain 0.0019
+D_75_std,16,0.8959732409190777,,reject,gain 0.0001 < 0.001
+B_18_delta,16,,,reject,positive coefficient: ['B_18_delta']
+P_2_std,16,0.8963524172766153,,reject,gain 0.0005 < 0.001
+D_58_delta,16,,,reject,positive coefficient: ['D_58_delta']
+B_2_delta,16,0.8959029993030714,,reject,gain 0.0000 < 0.001
+B_9_std,16,,,reject,positive coefficient: ['B_9_std']
+S_15_std,16,0.8959149368418826,,reject,gain 0.0000 < 0.001
+D_43_mean,16,0.8963546502804949,,reject,gain 0.0005 < 0.001
+B_16_min,16,0.8959746744998813,,reject,gain 0.0001 < 0.001
+D_65_mean,16,,,reject,positive coefficient: ['B_18_last']
+B_40_delta,16,,,reject,positive coefficient: ['B_40_delta']
+D_84_last,16,,,reject,positive coefficient: ['D_84_last']
+B_2_std,16,0.8959369075246308,,reject,gain 0.0000 < 0.001
+D_46_min,16,,,reject,positive coefficient: ['D_46_min']
+B_19_min,16,0.8963944023616044,,reject,gain 0.0005 < 0.001
+D_55_min,16,0.8958953259945599,,reject,gain -0.0000 < 0.001
+B_28_mean,16,,,reject,positive coefficient: ['B_28_mean']
+D_127_mean,16,0.8959990857290383,,reject,gain 0.0001 < 0.001
+B_6_delta,16,,,reject,positive coefficient: ['B_6_delta']
+D_65_last,16,,,reject,positive coefficient: ['B_18_last']
+B_38_nunique,16,0.8958978991375839,,reject,gain -0.0000 < 0.001
+D_70_last,16,0.8959046999987967,,reject,gain 0.0000 < 0.001
+B_14_max,16,,,reject,positive coefficient: ['B_14_max']
+R_7_delta,16,0.8959055340122939,,reject,gain 0.0000 < 0.001
+B_14_min,16,,,reject,positive coefficient: ['B_14_min']
+B_4_std,16,0.8965185742881712,,reject,gain 0.0006 < 0.001
+D_47_min,16,0.8959988685780582,,reject,gain 0.0001 < 0.001
+D_46_mean,16,0.8959414158095709,,reject,gain 0.0000 < 0.001
+R_27_min,16,0.8963728851977166,,reject,gain 0.0005 < 0.001
+R_13_std,16,0.8959145525038654,,reject,gain 0.0000 < 0.001
+P_3_std,16,0.8966088399148691,,reject,gain 0.0007 < 0.001
+R_10_last,16,0.8959239880021856,,reject,gain 0.0000 < 0.001
+S_8_mean,16,0.8964810071686891,,reject,gain 0.0006 < 0.001
+R_16_mean,16,0.8960545764519483,,reject,gain 0.0002 < 0.001
+R_15_std,16,0.8958981412705351,,reject,gain -0.0000 < 0.001
+B_25_max,16,,,reject,positive coefficient: ['B_25_max']
+S_24_min,16,,,reject,positive coefficient: ['S_24_min']
+D_112_mean,16,,,reject,positive coefficient: ['B_18_last']
+P_4_max,16,,,reject,positive coefficient: ['P_4_max']
+D_112_delta,16,,,reject,positive coefficient: ['B_18_last']
+D_62_std,16,,,reject,positive coefficient: ['D_62_std']
+B_22_delta,16,0.8959324492036322,,reject,gain 0.0000 < 0.001
+D_72_mean,16,,,reject,positive coefficient: ['D_72_mean']
+D_56_max,16,0.8963389635243266,,reject,gain 0.0004 < 0.001
+D_48_delta,16,0.8959091948319071,,reject,gain 0.0000 < 0.001
+B_25_delta,16,,,reject,positive coefficient: ['B_25_delta']
+S_27_min,16,,,reject,positive coefficient: ['S_27_min']
+D_81_mean,16,0.8959031953154599,,reject,gain 0.0000 < 0.001
+D_70_delta,16,,,reject,positive coefficient: ['D_70_delta']
+P_3_delta,16,,,reject,positive coefficient: ['P_3_delta']
+B_16_std,16,,,reject,positive coefficient: ['B_16_std']
+B_17_delta,16,0.8959785851392059,,reject,gain 0.0001 < 0.001
+R_3_last,16,0.8965477205616987,,reject,gain 0.0006 < 0.001
+D_60_last,16,,,reject,positive coefficient: ['D_60_last']
+R_3_min,16,0.8960142517071934,,reject,gain 0.0001 < 0.001
+D_46_last,16,0.8959059260370716,,reject,gain 0.0000 < 0.001
+D_61_delta,16,,,reject,positive coefficient: ['D_61_delta']
+B_14_delta,16,,,reject,positive coefficient: ['B_14_delta']
+D_71_last,16,0.8959355930886121,,reject,gain 0.0000 < 0.001
+B_22_min,16,0.896407656258124,,reject,gain 0.0005 < 0.001
+S_11_std,16,,,reject,positive coefficient: ['S_11_std']
+R_24_mean,16,,,reject,positive coefficient: ['R_24_mean']
+S_27_std,16,,,reject,positive coefficient: ['S_27_std']
+S_5_mean,16,,,reject,positive coefficient: ['S_5_mean']
+D_59_mean,16,0.8960797256100976,,reject,gain 0.0002 < 0.001
+D_50_mean,16,0.8966684930185043,,reject,gain 0.0008 < 0.001
+D_70_min,16,0.8959477593085436,,reject,gain 0.0000 < 0.001
+D_54_min,16,0.897642515090189,4.541221927971604,accept,gain 0.0017
+B_6_std,17,0.8976880687536666,,reject,gain 0.0000 < 0.001
+B_5_mean,17,0.8977649940077912,,reject,gain 0.0001 < 0.001
+R_8_last,17,0.8976674086635574,,reject,gain 0.0000 < 0.001
+D_127_std,17,0.8977288700775627,,reject,gain 0.0001 < 0.001
+D_92_mean,17,,,reject,positive coefficient: ['D_92_mean']
+D_71_min,17,0.8976732313845162,,reject,gain 0.0000 < 0.001
+B_33_delta,17,,,reject,positive coefficient: ['B_33_delta']
+S_11_min,17,0.897660782676142,,reject,gain 0.0000 < 0.001
+R_26_std,17,,,reject,positive coefficient: ['B_18_last']
+B_5_last,17,0.8981935059148942,,reject,gain 0.0006 < 0.001
+P_3_max,17,0.8977389012998094,,reject,gain 0.0001 < 0.001
+D_79_mean,17,,,reject,positive coefficient: ['B_18_last']
+S_15_last,17,0.89801794799544,,reject,gain 0.0004 < 0.001
+D_81_delta,17,,,reject,positive coefficient: ['D_81_delta']
+D_77_delta,17,0.897646404590922,,reject,gain 0.0000 < 0.001
+D_72_delta,17,,,reject,positive coefficient: ['D_72_delta']
+R_8_delta,17,0.8976557862819201,,reject,gain 0.0000 < 0.001
+D_53_delta,17,,,reject,positive coefficient: ['D_53_delta']
+D_42_last,17,0.8977244636421966,,reject,gain 0.0001 < 0.001
+B_12_max,17,0.8977628263413744,,reject,gain 0.0001 < 0.001
+R_17_std,17,0.8976556709805148,,reject,gain 0.0000 < 0.001
+B_10_delta,17,,,reject,positive coefficient: ['B_18_last']
+D_51_std,17,0.8976800514626302,,reject,gain 0.0000 < 0.001
+R_11_mean,17,,,reject,positive coefficient: ['B_18_last']
+D_120_last,17,0.8976839986140654,,reject,gain 0.0000 < 0.001
+D_60_min,17,,,reject,positive coefficient: ['D_60_min']
+D_56_delta,17,0.8978321820582513,,reject,gain 0.0002 < 0.001
+B_13_mean,17,,,reject,positive coefficient: ['B_13_mean']
+S_3_delta,17,0.897684465584756,,reject,gain 0.0000 < 0.001
+R_1_min,17,0.8977065054483475,,reject,gain 0.0001 < 0.001
+D_130_last,17,,,reject,positive coefficient: ['B_18_last']
+B_5_min,17,0.8977782421392406,,reject,gain 0.0001 < 0.001
+S_27_mean,17,,,reject,positive coefficient: ['S_27_mean']
+D_59_delta,17,,,reject,positive coefficient: ['D_59_delta']
+S_23_min,17,0.8977137886537716,,reject,gain 0.0001 < 0.001
+P_4_std,17,,,reject,positive coefficient: ['P_4_std']
+S_5_last,17,,,reject,positive coefficient: ['S_5_last']
+R_9_min,17,0.8976403608756034,,reject,gain -0.0000 < 0.001
+D_131_delta,17,0.8977128239653489,,reject,gain 0.0001 < 0.001
+D_133_delta,17,,,reject,positive coefficient: ['B_18_last']
+D_115_mean,17,0.8978240782911611,,reject,gain 0.0002 < 0.001
+D_62_delta,17,,,reject,positive coefficient: ['D_62_delta']
+B_21_mean,17,0.8978663304910712,,reject,gain 0.0002 < 0.001
+D_77_std,17,0.8976727221366436,,reject,gain 0.0000 < 0.001
+D_42_delta,17,,,reject,positive coefficient: ['D_42_delta']
+D_54_delta,17,0.8976520774200547,,reject,gain 0.0000 < 0.001
+S_13_min,17,0.8978048152697433,,reject,gain 0.0002 < 0.001
+D_91_delta,17,,,reject,positive coefficient: ['D_91_delta']
+R_17_mean,17,0.8976471021644234,,reject,gain 0.0000 < 0.001
+D_91_max,17,0.8976481379553793,,reject,gain 0.0000 < 0.001
+D_64_last,17,0.8981007843682671,,reject,gain 0.0005 < 0.001
+D_128_mean,17,0.8981082693511504,,reject,gain 0.0005 < 0.001
+D_137_min,17,0.8976821480265131,,reject,gain 0.0000 < 0.001
+D_79_min,17,0.8981691427279901,,reject,gain 0.0005 < 0.001
+S_13_std,17,,,reject,positive coefficient: ['S_13_std']
+D_68_last,17,0.8977487480398074,,reject,gain 0.0001 < 0.001
+D_76_mean,17,0.8978667013772581,,reject,gain 0.0002 < 0.001
+D_115_delta,17,,,reject,positive coefficient: ['D_115_delta']
+D_114_last,17,0.897957332125072,,reject,gain 0.0003 < 0.001
+P_4_min,17,,,reject,positive coefficient: ['P_4_min']
+D_79_delta,17,0.8977248787272554,,reject,gain 0.0001 < 0.001
+D_60_std,17,,,reject,positive coefficient: ['D_60_std']
+D_48_std,17,,,reject,positive coefficient: ['B_18_last']
+D_122_mean,17,0.8980511548001182,,reject,gain 0.0004 < 0.001
+D_79_std,17,0.898469768081591,,reject,gain 0.0008 < 0.001
+D_121_max,17,0.8976330430797572,,reject,gain -0.0000 < 0.001
+D_92_std,17,,,reject,positive coefficient: ['D_92_std']
+B_10_std,17,,,reject,positive coefficient: ['B_10_std']
+D_69_delta,17,,,reject,"positive coefficient: ['B_18_last', 'D_69_delta']"
+S_6_delta,17,,,reject,positive coefficient: ['S_6_delta']
+S_6_std,17,,,reject,positive coefficient: ['S_6_std']
+D_117_last,17,0.8978236901097632,,reject,gain 0.0002 < 0.001
+S_5_min,17,0.897643360633827,,reject,gain 0.0000 < 0.001
+S_22_std,17,0.8976364944351509,,reject,gain -0.0000 < 0.001
+D_113_min,17,0.8977417588529666,,reject,gain 0.0001 < 0.001
+S_13_last,17,,,reject,positive coefficient: ['B_18_last']
+D_118_min,17,0.8979193441554612,,reject,gain 0.0003 < 0.001
+D_60_max,17,,,reject,positive coefficient: ['D_60_max']
+R_27_std,17,0.8979033576156397,,reject,gain 0.0003 < 0.001
+D_71_std,17,0.8977317237873399,,reject,gain 0.0001 < 0.001
+D_91_last,17,0.8977474758809707,,reject,gain 0.0001 < 0.001
+B_32_mean,17,0.897644740407308,,reject,gain 0.0000 < 0.001
+B_24_std,17,0.8980379335723299,,reject,gain 0.0004 < 0.001
+D_59_std,17,0.8978065447908201,,reject,gain 0.0002 < 0.001
+D_50_delta,17,0.8983718848753943,,reject,gain 0.0007 < 0.001
+D_112_max,17,0.8980507608536508,,reject,gain 0.0004 < 0.001
+D_41_min,17,0.89809635487262,,reject,gain 0.0005 < 0.001
+D_51_delta,17,0.8977114768605987,,reject,gain 0.0001 < 0.001
+D_49_delta,17,,,reject,positive coefficient: ['B_18_last']
+S_5_delta,17,,,reject,positive coefficient: ['S_5_delta']
+D_120_nunique,17,0.8976441446833816,,reject,gain 0.0000 < 0.001
+S_25_max,17,0.8978538164452343,,reject,gain 0.0002 < 0.001
+S_11_mean,17,0.8978484107310236,,reject,gain 0.0002 < 0.001
+B_13_delta,17,,,reject,positive coefficient: ['B_13_delta']
+B_18_std,17,,,reject,positive coefficient: ['B_18_last']
+D_130_delta,17,,,reject,positive coefficient: ['D_130_delta']
+S_27_delta,17,0.8977405693268037,,reject,gain 0.0001 < 0.001
+S_26_max,17,0.8980910010440419,,reject,gain 0.0004 < 0.001
+D_141_delta,17,,,reject,positive coefficient: ['D_141_delta']
+R_3_delta,17,,,reject,positive coefficient: ['R_3_delta']
+B_14_std,17,,,reject,positive coefficient: ['B_14_std']
+D_39_min,17,0.8977543670616177,,reject,gain 0.0001 < 0.001
+S_20_mean,17,0.8978764866231734,,reject,gain 0.0002 < 0.001
+D_45_std,17,0.8977002080699374,,reject,gain 0.0001 < 0.001
+D_133_min,17,0.898043041424577,,reject,gain 0.0004 < 0.001
+D_50_std,17,0.8985822522890579,,reject,gain 0.0009 < 0.001
+B_24_last,17,0.8978282060814649,,reject,gain 0.0002 < 0.001
+S_13_delta,17,,,reject,positive coefficient: ['B_18_last']
+B_33_std,17,0.8976478804489079,,reject,gain 0.0000 < 0.001
+D_78_min,17,0.8976623373234212,,reject,gain 0.0000 < 0.001
+S_20_std,17,0.8978068484178539,,reject,gain 0.0002 < 0.001
+D_60_mean,17,,,reject,positive coefficient: ['D_60_mean']
+D_61_std,17,0.8976372438942848,,reject,gain -0.0000 < 0.001
+D_102_delta,17,,,reject,positive coefficient: ['D_102_delta']
+S_26_last,17,0.8980160551307059,,reject,gain 0.0004 < 0.001
+S_22_delta,17,,,reject,positive coefficient: ['S_22_delta']
+D_127_min,17,,,reject,positive coefficient: ['D_127_min']
+S_15_delta,17,0.8976568336030164,,reject,gain 0.0000 < 0.001
+B_28_std,17,,,reject,positive coefficient: ['B_18_last']
+S_15_min,17,0.8980678927207633,,reject,gain 0.0004 < 0.001
