@@ -14,10 +14,18 @@
 - **Part 4 (credit features): done.** `credit_features.parquet`: 458,913
   customers × 1,086 columns (1.5 GB, ~19 min). `make credit-features`, or
   `uv run python -m src.credit.features --skip-build` to recheck only.
+- **Part 5 (WoE/IV): done**, with audit. 266-feature shortlist
+  (`make credit-woe`, `make credit-woe-audit`). Two recorded FAILs,
+  explained in EXPERIMENT_SUMMARY: 5.3 (R_5_delta, excluded) and A2 (IV vs
+  Gini rank agreement 0.85 < 0.9).
+- **Part 6 (scorecard): run 2 awaiting owner decision.** 17 features,
+  holdout Gini 0.900. The sign bar fails only on B_18_last (+0.002,
+  p = 0.77). The holdout has been scored twice (run 1 at c78ca49 was
+  unusable). `make credit-scorecard`.
 - **Open:** byte-diff the Amex reference metric against Kaggle (needs
   Kaggle credentials; low priority). `uv` isn't on PATH, and `make` isn't
   installed.
-- **Next:** Part 5, WoE binning + IV (fitted on train customers only).
+- **Next:** resolve B_18_last, then Part 7 (GBM challenger).
 
 ## Current numbers
 
@@ -30,3 +38,6 @@
 | Engineered features | 1,085 (+ customer_ID) | `results/credit/features.json` |
 | Best single feature (train) | P_2_last, Gini −0.833 | `results/credit/feature_signal.json` |
 | Strongest aggregate type (median abs Gini) | mean 0.211 (last 0.174, delta 0.054); same order like-for-like | `results/credit/feature_signal.json` |
+| WoE/IV (train) | 1,085 binned, 0 failures; 312 with IV > 0.5; top P_2_last 3.70; shortlist 266 | `results/credit/woe.json` |
+| Scorecard run 2 (17 features) | Holdout Gini 0.900 (CV 0.897, train 0.897); KS 0.765; Amex metric 0.745 | `results/credit/scorecard.json` |
+| Scorecard run 1 (unusable, 113 features, no P_2_last) | Holdout Gini 0.913 | `EXPERIMENT_SUMMARY` 6.1, commit c78ca49 |

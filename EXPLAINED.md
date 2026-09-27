@@ -420,3 +420,59 @@ changing the pass bar after the fact.
 customers, which keeps them stable. The cost is that a very rare but very
 risky group (under 5%) can't get its own bin. That cost one feature,
 R_5_last, its signal.
+
+---
+
+## Part 6 — The scorecard (run 2 done; one small decision open)
+
+**What:** The first real model. A **logistic regression** takes each
+customer's WoE values (from Part 5), multiplies each by a **weight**, adds
+them up and turns the total into a probability of default. This is the
+classic bank **scorecard**: simple, explainable, and the baseline every
+fancier model has to beat.
+
+**How good is it?** On the 91,783 holdout customers it has never seen, it
+scores **Gini 0.900**. That's much better than the best single feature
+(0.833), and about the same as on training customers (0.897), so it isn't
+just memorising.
+
+### What went wrong the first time (and why it's worth knowing)
+
+The first attempt (run 1) used these rules:
+
+1. Try different numbers of features and keep the fewest that score about
+   as well as the best.
+2. Every weight must be negative (in our WoE convention, a positive weight
+   would mean "safer bin = riskier customer", which makes no sense). If
+   any is positive, remove that feature and refit.
+3. If two features overlap too much (VIF, a measure of overlap, of 5 or
+   more), remove one.
+
+That went wrong. The score kept creeping up with more features, so rule 1
+kept **all 266**. With 266 heavily overlapping features, the weights go
+haywire. Features "fight" over the same information, so some weights flip
+positive for no real reason. Rules 2 and 3 then removed features one at a
+time and set off a chain reaction. **153 features were removed, including
+P_2, the single best feature in the dataset.** The result passed every
+numerical check (holdout Gini 0.913) but wasn't a scorecard anyone would
+use: 113 features and no P_2.
+
+**The fix (run 2)** turned it around: instead of starting big and removing
+features, **start empty and add features one at a time**, best first. A
+new feature is only let in if it makes the model noticeably better, keeps
+every weight negative, and doesn't overlap too much. Features already in
+are never kicked out, and the model stops at 30. Result: **17 features,
+with P_2 first**, and a model you could explain line by line.
+
+This meant scoring the holdout customers a **second time**, which is
+recorded openly. Every look at the holdout slightly weakens its honesty,
+so this is the last one for this model.
+
+### The one open issue
+
+One feature, **B_18_last**, ended up with a weight of +0.002. That's
+technically positive, but statistically indistinguishable from zero. It
+got in early, and then later features about similar balance information
+took over its job. So it now contributes nothing. The rule says every
+weight must be negative, so this counts as a failed check. The obvious fix
+is to remove it, which would mean re-fitting.

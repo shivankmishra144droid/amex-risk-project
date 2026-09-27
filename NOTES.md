@@ -85,6 +85,27 @@ a higher WoE means safer and every scorecard coefficient should be
 negative. Binning also throws away within-bin ranking, which is one reason
 a GBM usually beats a scorecard.
 
+### Q: How did you choose the scorecard's features and handle multicollinearity?
+`Part 6 · 2026-09-27 · commit 7fee9f2 (run 2)`
+
+A: Forward selection in IV order from the 266-feature Part 5 shortlist,
+which already had pairwise WoE correlation capped at 0.8. A candidate is
+added only if it keeps every coefficient negative (the expected sign under
+optbinning's WoE convention), keeps VIF under 5, and adds at least 0.001 to
+Gini on a fixed 20% validation slice of train. Features already selected
+are never dropped, and the model is capped at 30 features. Result: 17
+features, P_2_last first. Holdout Gini 0.900 against 5-fold CV 0.897, KS
+0.765.
+If pushed: My first attempt went wrong in an instructive way. I let CV pick
+the feature count (it kept rising to all 266) and then dropped wrong-signed
+or high-VIF features one at a time. With 266 collinear features, signs flip
+because of multicollinearity rather than because a feature is wrong. The
+drops cascaded and removed P_2_last, the strongest feature (IV 3.70). The
+result passed every metric but wasn't a usable scorecard. The fix was to
+reject new candidates rather than remove existing features. One residue:
+B_18_last's coefficient is +0.002 (p = 0.77) on the final refit, because
+the correlated balance features that entered after it absorbed its effect.
+
 ### Q: Why use Gini and KS for the credit model rather than accuracy?
 `Part 1 · 2026-09-25 · numbers pending Parts 6–7`
 
