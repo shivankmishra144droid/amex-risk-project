@@ -1,7 +1,7 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check sanity-results credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard
+.PHONY: setup check sanity-results credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard credit-gbm
 
 setup:
 	uv sync
@@ -42,3 +42,7 @@ credit-woe-audit:
 # Part 6: WoE logistic scorecard; k by train CV, sign/VIF rules, holdout scored once.
 credit-scorecard:
 	uv run python -m src.credit.scorecard
+
+# Part 7: LightGBM challenger; early stopping on the 20% train fold, holdout scored once.
+credit-gbm:
+	uv run python -u -m src.credit.gbm

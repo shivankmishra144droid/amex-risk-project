@@ -7,6 +7,7 @@ requires-python = ">=3.11,<3.12"
 # Dependencies are added per part, as each part needs them (see PROJECT.md §5).
 dependencies = [
     "duckdb>=1.5.5",
+    "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "numpy",
     "optbinning>=1.0.0",
