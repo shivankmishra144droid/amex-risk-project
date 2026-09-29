@@ -476,3 +476,63 @@ got in early, and then later features about similar balance information
 took over its job. So it now contributes nothing. The rule says every
 weight must be negative, so this counts as a failed check. The obvious fix
 is to remove it, which would mean re-fitting.
+
+**Decision:** we moved on to Part 7 with run 2 as it is. B_18_last's
+failure stays on record, and dropping it is still an option later.
+
+---
+
+## Part 7 — The challenger: a gradient-boosted model (done)
+
+**What:** A **GBM (gradient boosting machine)**, here **LightGBM**, builds
+hundreds of small decision trees one after another. Each tree focuses on
+the customers the previous trees got wrong. It uses **all 1,085 features
+directly**, with no bins or WoE, and it handles missing values and
+non-linear patterns by itself.
+
+**Why:** The scorecard is the "safe, explainable" baseline. The GBM
+answers the question every risk team asks: **how much accuracy are we
+giving up for that explainability?**
+
+### How it was trained (and kept honest)
+
+- It learned from **80% of the training customers**.
+- The other **20% of training customers** acted as a referee, and training
+  stopped when the referee's score stopped improving (**early stopping**).
+  That happened after 413 trees, in about 2 minutes. Stopping there prevents
+  the model from memorising the training customers.
+- The **holdout customers were used exactly once**, at the very end.
+- The settings (tree size, learning speed and so on) were fixed in advance
+  and not tweaked to chase a better holdout score.
+
+### Results on the holdout
+
+| | Scorecard | GBM |
+|---|---|---|
+| Gini | 0.900 | **0.924** |
+| KS | 0.765 | **0.796** |
+| Amex metric | 0.745 | **0.793** |
+
+- **The GBM wins clearly.** The biggest gap is on the Amex metric (+0.048),
+  which rewards catching defaulters among the riskiest 4% of customers,
+  exactly where a bank acts.
+- **It isn't overfitting.** The referee customers scored 0.922 and the
+  holdout 0.924, nearly identical.
+- **It isn't suspiciously good.** An AUC of 0.962 is in the expected range
+  for this dataset. A leakage bug usually shows up as something like 0.99.
+- **It agrees with everything so far.** P_2 is by far its most useful
+  feature (38% of all its learning), just as in Parts 3–5.
+
+### So why not just use the GBM?
+
+Because a bank has to **explain** its decisions. If a customer's credit
+limit is cut, regulators require a reason ("your balance has been rising").
+A scorecard gives that for free: each feature adds or removes a known
+number of points. A GBM is a black box of 413 trees. **Part 9 (SHAP)**
+opens that box, working out for each customer which features pushed their
+score up or down, so the GBM can give reasons too.
+
+One more thing both models still lack: their probabilities aren't
+trustworthy yet. Amex kept only 5% of the good customers, so the models
+think defaults are far more common than they really are. **Part 8
+(calibration)** fixes that before any money-based decisions.

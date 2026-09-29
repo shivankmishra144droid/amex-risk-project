@@ -85,6 +85,25 @@ a higher WoE means safer and every scorecard coefficient should be
 negative. Binning also throws away within-bin ranking, which is one reason
 a GBM usually beats a scorecard.
 
+### Q: Your GBM beats the scorecard. Which would you deploy, and why?
+`Part 7 · 2026-09-29 · commit 8eecee2`
+
+A: On the same 91,783 holdout customers, LightGBM scores Gini 0.924 and
+Amex metric 0.793. The 17-feature WoE scorecard scores 0.900 and 0.745.
+That's a real gap, especially in the top-4% capture that the Amex metric
+rewards. But it isn't automatically a deployment decision. The scorecard is
+monotonic by construction, every point is explainable, and it's easy to
+validate and get past model-risk review and adverse-action rules. The GBM
+needs SHAP-based reason codes (Part 9) and monotonic constraints before a
+regulator would accept it. In practice I'd use the scorecard as the
+decision model, or run the GBM as a challenger in parallel, until the GBM's
+explanations and stability are proven.
+If pushed: The GBM's edge is larger on the Amex metric than on Gini. It
+comes from ranking the riskiest few percent better, which is exactly where
+a credit-limit or collections decision acts. Both models are uncalibrated,
+because Amex subsampled non-defaulters, so neither's probabilities can be
+used directly until Part 8.
+
 ### Q: How did you choose the scorecard's features and handle multicollinearity?
 `Part 6 · 2026-09-27 · commit 7fee9f2 (run 2)`
 

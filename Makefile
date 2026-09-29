@@ -39,7 +39,7 @@ credit-woe:
 credit-woe-audit:
 	uv run python -m src.credit.woe_audit
 
-# Part 6: WoE logistic scorecard; k by train CV, sign/VIF rules, holdout scored once.
+# Part 6 (run 2): WoE logistic scorecard; forward selection (sign, VIF < 5, gain >= 0.001), max 30.
 credit-scorecard:
 	uv run python -m src.credit.scorecard
 

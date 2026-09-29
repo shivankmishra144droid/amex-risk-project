@@ -18,14 +18,21 @@
   (`make credit-woe`, `make credit-woe-audit`). Two recorded FAILs,
   explained in EXPERIMENT_SUMMARY: 5.3 (R_5_delta, excluded) and A2 (IV vs
   Gini rank agreement 0.85 < 0.9).
-- **Part 6 (scorecard): run 2 awaiting owner decision.** 17 features,
+- **Part 6 (scorecard): run 2 kept** (owner moved on to Part 7; B_18_last drop still possible). 17 features,
   holdout Gini 0.900. The sign bar fails only on B_18_last (+0.002,
   p = 0.77). The holdout has been scored twice (run 1 at c78ca49 was
   unusable). `make credit-scorecard`.
 - **Open:** byte-diff the Amex reference metric against Kaggle (needs
   Kaggle credentials; low priority). `uv` isn't on PATH, and `make` isn't
   installed.
-- **Next:** resolve B_18_last, then Part 7 (GBM challenger).
+- **Part 7 (GBM challenger): done.** LightGBM, holdout Gini 0.924, Amex
+  metric 0.793 (`make credit-gbm`). Model in `data/processed/credit_gbm.txt`;
+  scores with fit/val/holdout roles in `credit_gbm_scores.parquet`.
+- **Note for Part 8:** the scorecard scores file only has train/holdout, and
+  the scorecard was fitted on all of train. Calibration needs out-of-sample
+  scores (the GBM's val fold is fine; the scorecard needs a fold-based refit
+  or out-of-fold scores).
+- **Next:** Part 9 (SHAP + reason codes), per the build order.
 
 ## Current numbers
 
@@ -41,3 +48,4 @@
 | WoE/IV (train) | 1,085 binned, 0 failures; 312 with IV > 0.5; top P_2_last 3.70; shortlist 266 | `results/credit/woe.json` |
 | Scorecard run 2 (17 features) | Holdout Gini 0.900 (CV 0.897, train 0.897); KS 0.765; Amex metric 0.745 | `results/credit/scorecard.json` |
 | Scorecard run 1 (unusable, 113 features, no P_2_last) | Holdout Gini 0.913 | `EXPERIMENT_SUMMARY` 6.1, commit c78ca49 |
+| GBM (LightGBM, 1,085 features) | Holdout Gini 0.924 (val 0.922); KS 0.796; Amex metric 0.793; best iteration 413 | `results/credit/gbm.json` |

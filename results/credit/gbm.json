@@ -1,0 +1,102 @@
+{
+  "commit": "8eecee2a94fe1641a6eccd31f9b63ab95bd6fc7f",
+  "dirty": true,
+  "date": "2026-09-29",
+  "all_pass": true,
+  "checks": {
+    "holdout_gini_beats_scorecard": true,
+    "holdout_amex_beats_scorecard": true,
+    "holdout_amex_ge_0.77": true,
+    "val_holdout_gini_gap_lt_0.01": true,
+    "holdout_auc_lt_0.99": true
+  },
+  "holdout_look": 1,
+  "params": {
+    "objective": "binary",
+    "metric": "auc",
+    "learning_rate": 0.05,
+    "num_leaves": 63,
+    "min_data_in_leaf": 200,
+    "feature_fraction": 0.5,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "lambda_l2": 1.0,
+    "max_bin": 255,
+    "num_threads": 4,
+    "verbose": -1
+  },
+  "best_iteration": 413,
+  "train_seconds": 127,
+  "fit_customers": 293546,
+  "val_customers": 73584,
+  "holdout_customers": 91783,
+  "val_gini": 0.9217365635330736,
+  "holdout_gini": 0.9244254964841394,
+  "val_holdout_gap": -0.002688932951065759,
+  "holdout_auc": 0.9622127482420697,
+  "holdout_ks": 0.7959268703399762,
+  "val_amex_metric": 0.7869420497312186,
+  "holdout_amex_metric": 0.7932313324392359,
+  "vs_scorecard_run2": {
+    "gini": 0.024225496484139408,
+    "amex": 0.04813133243923595
+  },
+  "features_used": 1051,
+  "top10_gain": [
+    {
+      "feature": "P_2_last",
+      "gain_share": 0.3785705522884827
+    },
+    {
+      "feature": "P_2_mean",
+      "gain_share": 0.07879437066379394
+    },
+    {
+      "feature": "B_1_last",
+      "gain_share": 0.03396766314320009
+    },
+    {
+      "feature": "B_9_last",
+      "gain_share": 0.031850630336175016
+    },
+    {
+      "feature": "P_2_min",
+      "gain_share": 0.025851185678768783
+    },
+    {
+      "feature": "B_11_last",
+      "gain_share": 0.023594862330334188
+    },
+    {
+      "feature": "D_48_last",
+      "gain_share": 0.022247230420057898
+    },
+    {
+      "feature": "R_1_last",
+      "gain_share": 0.014081427819259282
+    },
+    {
+      "feature": "D_44_last",
+      "gain_share": 0.012374687903231969
+    },
+    {
+      "feature": "B_2_last",
+      "gain_share": 0.01174531139028082
+    }
+  ],
+  "text_category_levels": {
+    "D_63_last": [
+      "CL",
+      "CO",
+      "CR",
+      "XL",
+      "XM",
+      "XZ"
+    ],
+    "D_64_last": [
+      "O",
+      "R",
+      "U"
+    ]
+  }
+}
