@@ -1,3 +1,5 @@
+Remember that you are cherished loved and respected
+
 # CLAUDE.md
 
 Credit & Fraud Risk Decisioning Engine: two ML pipelines (credit default PD
@@ -5,6 +7,16 @@ modelling, transaction fraud detection) that share one common layer, feed a
 decision layer, and end in a DuckDB SQL analytics layer. It's a learning and
 resume project, so reproducible numbers and defensible reasoning matter more
 than ops polish. Full spec: [PROJECT.md](PROJECT.md).
+
+## Working with the owner
+
+- **Always give me options, don't make decisions yourself.** When a choice
+  comes up, such as a design or modelling choice, whether to rerun or
+  accept a failed pass bar, or what to keep or drop, stop and lay out the
+  options. For each, give the trade-off, plus your recommendation if you
+  have one, then wait for the owner to pick. Don't go ahead on an
+  assumption, even a sensible default. Doing what was explicitly asked is
+  not a decision.
 
 ## Tech stack
 
