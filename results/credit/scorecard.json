@@ -1,10 +1,7 @@
 {
-  "commit": "7fee9f22ab09fec7f49826613dff42174299e3e3",
-  "dirty": true,
-  "date": "2026-09-27",
-  "run": 2,
-  "holdout_look": 2,
-  "run1_commit": "c78ca49",
+  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
+  "dirty": false,
+  "date": "2026-11-23",
   "all_pass": false,
   "checks": {
     "holdout_gini_beats_best_single": true,
@@ -13,6 +10,10 @@
     "max_vif_lt_5": true,
     "feature_count_10_to_30": true
   },
+  "run": 2,
+  "holdout_look": 2,
+  "run1_commit": "c78ca49",
+  "best_single_gini": 0.8334966598965037,
   "shortlist_size": 266,
   "candidates_tried": 266,
   "rejections": {

@@ -1,7 +1,7 @@
 {
-  "commit": "8eecee2a94fe1641a6eccd31f9b63ab95bd6fc7f",
-  "dirty": true,
-  "date": "2026-09-29",
+  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
+  "dirty": false,
+  "date": "2026-11-23",
   "all_pass": true,
   "checks": {
     "holdout_gini_beats_scorecard": true,
@@ -26,7 +26,7 @@
     "verbose": -1
   },
   "best_iteration": 413,
-  "train_seconds": 127,
+  "train_seconds": 133,
   "fit_customers": 293546,
   "val_customers": 73584,
   "holdout_customers": 91783,
@@ -38,8 +38,8 @@
   "val_amex_metric": 0.7869420497312186,
   "holdout_amex_metric": 0.7932313324392359,
   "vs_scorecard_run2": {
-    "gini": 0.024225496484139408,
-    "amex": 0.04813133243923595
+    "gini": 0.024225830048668184,
+    "amex": 0.04810988314890141
   },
   "features_used": 1051,
   "top10_gain": [

@@ -1,7 +1,7 @@
 {
-  "commit": "dcb91a77192614982d58d3aea496bd57d5fd2c49",
+  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
   "dirty": false,
-  "date": "2026-09-27",
+  "date": "2026-11-23",
   "all_pass": false,
   "checks": {
     "A1_woe_monotonic": true,
@@ -146,12 +146,418 @@
       "gini_rank": 340.0
     }
   ],
-  "b42_family": [
+  "mostly_missing_aggregates": [
+    {
+      "feature": "D_137_min",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_137_max",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_min",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_mean",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_min",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_mean",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_min",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_max",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_mean",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_max",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_max",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_137_mean",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_min",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_max",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_mean",
+      "iv": 0.2055739367438692,
+      "missing_iv_share": 0.0932393275304224,
+      "max_bin_iv_share": 0.9067606724695776,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_std",
+      "iv": 0.1934233603886865,
+      "missing_iv_share": 0.0861998435429864,
+      "max_bin_iv_share": 0.9138001564570136,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_std",
+      "iv": 0.1934233603886865,
+      "missing_iv_share": 0.0861998435429864,
+      "max_bin_iv_share": 0.9138001564570136,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_std",
+      "iv": 0.1934233603886865,
+      "missing_iv_share": 0.0861998435429864,
+      "max_bin_iv_share": 0.9138001564570136,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_137_std",
+      "iv": 0.1934233603886865,
+      "missing_iv_share": 0.0861998435429864,
+      "max_bin_iv_share": 0.9138001564570136,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_std",
+      "iv": 0.1934233603886865,
+      "missing_iv_share": 0.0861998435429864,
+      "max_bin_iv_share": 0.9138001564570136,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_last",
+      "iv": 0.09916568010882,
+      "missing_iv_share": 0.0439136748949617,
+      "max_bin_iv_share": 0.9560863251050382,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_last",
+      "iv": 0.09916568010882,
+      "missing_iv_share": 0.0439136748949617,
+      "max_bin_iv_share": 0.9560863251050382,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_last",
+      "iv": 0.09916568010882,
+      "missing_iv_share": 0.0439136748949617,
+      "max_bin_iv_share": 0.9560863251050382,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_137_last",
+      "iv": 0.09916568010882,
+      "missing_iv_share": 0.0439136748949617,
+      "max_bin_iv_share": 0.9560863251050382,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_last",
+      "iv": 0.09916568010882,
+      "missing_iv_share": 0.0439136748949617,
+      "max_bin_iv_share": 0.9560863251050382,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_max",
+      "iv": 0.0358151190323434,
+      "missing_iv_share": 0.0060898647398353,
+      "max_bin_iv_share": 0.9939101352601646,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_mean",
+      "iv": 0.0358151190323434,
+      "missing_iv_share": 0.0060898647398353,
+      "max_bin_iv_share": 0.9939101352601646,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_min",
+      "iv": 0.0358151190323434,
+      "missing_iv_share": 0.0060898647398353,
+      "max_bin_iv_share": 0.9939101352601646,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_min",
+      "iv": 0.0297305457709804,
+      "missing_iv_share": 0.0525512612761236,
+      "max_bin_iv_share": 0.9474487387238762,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_max",
+      "iv": 0.0297305457709804,
+      "missing_iv_share": 0.0525512612761236,
+      "max_bin_iv_share": 0.9474487387238762,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_mean",
+      "iv": 0.0297305457709804,
+      "missing_iv_share": 0.0525512612761236,
+      "max_bin_iv_share": 0.9474487387238762,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_std",
+      "iv": 0.0281891979114887,
+      "missing_iv_share": 0.0050040595984712,
+      "max_bin_iv_share": 0.9949959404015288,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_135_delta",
+      "iv": 0.0208822408141055,
+      "missing_iv_share": 0.0091128996345068,
+      "max_bin_iv_share": 0.990887100365493,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_136_delta",
+      "iv": 0.0208822408141055,
+      "missing_iv_share": 0.0091128996345068,
+      "max_bin_iv_share": 0.990887100365493,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_134_delta",
+      "iv": 0.0208822408141055,
+      "missing_iv_share": 0.0091128996345068,
+      "max_bin_iv_share": 0.990887100365493,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_137_delta",
+      "iv": 0.0208822408141055,
+      "missing_iv_share": 0.0091128996345068,
+      "max_bin_iv_share": 0.990887100365493,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_138_delta",
+      "iv": 0.0208822408141055,
+      "missing_iv_share": 0.0091128996345068,
+      "max_bin_iv_share": 0.990887100365493,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_mean",
+      "iv": 0.0200707678579807,
+      "missing_iv_share": 0.0018520969967991,
+      "max_bin_iv_share": 0.9981479030032008,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_min",
+      "iv": 0.0200707678579807,
+      "missing_iv_share": 0.0018520969967991,
+      "max_bin_iv_share": 0.9981479030032008,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_max",
+      "iv": 0.0200707678579807,
+      "missing_iv_share": 0.0018520969967991,
+      "max_bin_iv_share": 0.9981479030032008,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_last",
+      "iv": 0.0197446368283925,
+      "missing_iv_share": 0.0012904540173026,
+      "max_bin_iv_share": 0.9987095459826972,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_last",
+      "iv": 0.0177288836626419,
+      "missing_iv_share": 0.0019336809318311,
+      "max_bin_iv_share": 0.9980663190681688,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_last",
+      "iv": 0.0162135609195034,
+      "missing_iv_share": 0.0097678822469026,
+      "max_bin_iv_share": 0.9902321177530974,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_last",
+      "iv": 0.0162135609195034,
+      "missing_iv_share": 0.0097678822469026,
+      "max_bin_iv_share": 0.9902321177530974,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_max",
+      "iv": 0.0156664754612106,
+      "missing_iv_share": 0.0108259036577313,
+      "max_bin_iv_share": 0.9891740963422688,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_mean",
+      "iv": 0.0156664754612106,
+      "missing_iv_share": 0.0108259036577313,
+      "max_bin_iv_share": 0.9891740963422688,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_min",
+      "iv": 0.0156664754612106,
+      "missing_iv_share": 0.0108259036577313,
+      "max_bin_iv_share": 0.9891740963422688,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_last",
+      "iv": 0.0156664754612106,
+      "missing_iv_share": 0.0108259036577313,
+      "max_bin_iv_share": 0.9891740963422688,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_mean",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_min",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_max",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_min",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_mean",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_max",
+      "iv": 0.0156231447014425,
+      "missing_iv_share": 0.0107866954623726,
+      "max_bin_iv_share": 0.9892133045376272,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_std",
+      "iv": 0.01549948419515,
+      "missing_iv_share": 0.0104084411181115,
+      "max_bin_iv_share": 0.9895915588818884,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_std",
+      "iv": 0.0154686515567421,
+      "missing_iv_share": 0.0103504017138237,
+      "max_bin_iv_share": 0.9896495982861762,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_std",
+      "iv": 0.0154686515567421,
+      "missing_iv_share": 0.0103504017138237,
+      "max_bin_iv_share": 0.9896495982861762,
+      "n_bins": 2
+    },
     {
       "feature": "B_42_last",
       "iv": 0.0101890299449214,
       "missing_iv_share": 0.0102062668590599,
       "max_bin_iv_share": 0.98979373314094,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_std",
+      "iv": 0.0097987068269281,
+      "missing_iv_share": 0.0154481008871265,
+      "max_bin_iv_share": 0.9845518991128736,
       "n_bins": 2
     },
     {
@@ -187,6 +593,104 @@
       "iv": 0.0091739415617031,
       "missing_iv_share": 0.0085785451251049,
       "max_bin_iv_share": 0.991421454874895,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_std",
+      "iv": 0.0090968847466819,
+      "missing_iv_share": 0.0011271973729679,
+      "max_bin_iv_share": 0.998872802627032,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_mean",
+      "iv": 0.0071402482541931,
+      "missing_iv_share": 0.0197026084626403,
+      "max_bin_iv_share": 0.9802973915373596,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_max",
+      "iv": 0.0071402482541931,
+      "missing_iv_share": 0.0197026084626403,
+      "max_bin_iv_share": 0.9802973915373596,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_min",
+      "iv": 0.0071402482541931,
+      "missing_iv_share": 0.0197026084626403,
+      "max_bin_iv_share": 0.9802973915373596,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_std",
+      "iv": 0.0060997010676101,
+      "missing_iv_share": 0.0183612178871579,
+      "max_bin_iv_share": 0.981638782112842,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_111_delta",
+      "iv": 0.0041605800928933,
+      "missing_iv_share": 0.0022188986339044,
+      "max_bin_iv_share": 0.9977811013660955,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_110_delta",
+      "iv": 0.0041605800928933,
+      "missing_iv_share": 0.0022188986339044,
+      "max_bin_iv_share": 0.9977811013660955,
+      "n_bins": 2
+    },
+    {
+      "feature": "B_39_delta",
+      "iv": 0.0039193784103382,
+      "missing_iv_share": 0.0027467874778648,
+      "max_bin_iv_share": 0.9972532125221352,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_last",
+      "iv": 0.0032801246375921,
+      "missing_iv_share": 0.0103160251483027,
+      "max_bin_iv_share": 0.9896839748516972,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_73_delta",
+      "iv": 0.0031169102445036,
+      "missing_iv_share": 0.0087223598746737,
+      "max_bin_iv_share": 0.9912776401253262,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_last",
+      "iv": 0.0025518408206969,
+      "missing_iv_share": 0.0064302865698492,
+      "max_bin_iv_share": 0.9935697134301508,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_108_delta",
+      "iv": 1.497493442462918e-05,
+      "missing_iv_share": 0.0001829731096204,
+      "max_bin_iv_share": 0.9998170268903795,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_88_delta",
+      "iv": 1.87026224802396e-08,
+      "missing_iv_share": 1.0,
+      "max_bin_iv_share": 1.0,
+      "n_bins": 2
+    },
+    {
+      "feature": "D_87_delta",
+      "iv": 2.7665437085020942e-09,
+      "missing_iv_share": 1.0,
+      "max_bin_iv_share": 1.0,
       "n_bins": 2
     }
   ]
