@@ -45,7 +45,7 @@ def main() -> int:
     uni = pd.read_csv(art.table(A.GINI_ALL))
     raw_missing = pd.read_csv(art.table(A.MISSINGNESS)).set_index("feature")["missing_share"]
     n_train = art.metrics(A.WOE)["train_customers"]
-    out = art.dir("woe")
+    out = art.dir(A.WOE)
 
     # A1: monotonic WoE across regular bins (excluding Special / Missing).
     regular = bins[~bins.Bin.isin(["Special", "Missing"]) & (bins.Count > 0)]

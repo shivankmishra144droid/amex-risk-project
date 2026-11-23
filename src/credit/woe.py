@@ -227,7 +227,7 @@ def main() -> int:
     inf_woe = int(np.isinf(pd.to_numeric(long["WoE"], errors="coerce")).sum())
 
     rec = check_recompute(d, iv, w, seed)
-    rec["table"].to_csv(art.dir("woe") / "recompute_check.csv", index=False)
+    rec["table"].to_csv(art.dir(A.WOE) / "recompute_check.csv", index=False)
 
     stab = check_stability(d, iv, w)
     stab.to_csv(art.table(A.WOE_STABILITY), index=False)

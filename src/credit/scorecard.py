@@ -122,7 +122,7 @@ def main() -> int:
     c, w = cfg["credit"], cfg["woe"]
     seed = set_seed(cfg)
     art = Artifacts(cfg)
-    out = art.dir("scorecard")
+    out = art.dir(A.SCORECARD)
     # Must beat the best single feature on train (Part 4), or the scorecard adds nothing.
     best_single = abs(art.metrics(A.FEATURE_SIGNAL)["best_single_gini"])
 
