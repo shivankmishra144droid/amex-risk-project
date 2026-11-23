@@ -1,5 +1,5 @@
 {
-  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
+  "commit": "45373cfae00fbffa347c970a711cb4bc392c2863",
   "dirty": false,
   "date": "2026-11-23",
   "all_pass": true,
@@ -26,7 +26,7 @@
     "verbose": -1
   },
   "best_iteration": 413,
-  "train_seconds": 133,
+  "train_seconds": 142,
   "fit_customers": 293546,
   "val_customers": 73584,
   "holdout_customers": 91783,

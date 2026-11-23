@@ -1,5 +1,5 @@
 {
-  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
+  "commit": "45373cfae00fbffa347c970a711cb4bc392c2863",
   "dirty": false,
   "date": "2026-11-23",
   "all_pass": true,
@@ -10,6 +10,8 @@
   "train_customers": 367130,
   "features_scored": 1083,
   "n_statements_gini": -0.11677341437950073,
+  "best_single_feature": "P_2_last",
+  "best_single_gini": -0.8334966598965037,
   "features_abs_gini_over_0.5": 127,
   "median_lift_best_agg_over_last": 0.026799411978664534,
   "sources_where_agg_beats_last_by_0.02": 100,

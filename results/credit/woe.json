@@ -1,11 +1,12 @@
 {
-  "commit": "9fe111253fb75a073a52f73f25f0d91208999958",
+  "commit": "45373cfae00fbffa347c970a711cb4bc392c2863",
   "dirty": false,
   "date": "2026-11-23",
   "all_pass": false,
   "checks": {
     "5.1_fail_share_ok": true,
     "5.1_no_infinite_woe": true,
+    "5.2_known_traps_binned": true,
     "5.2_recompute_matches": true,
     "5.3_all_flagged_stable": false,
     "5.4_shortlist_iv_ok": true,
