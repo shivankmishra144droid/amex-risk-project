@@ -1,6 +1,6 @@
 """Part 6: WoE logistic-regression scorecard (the baseline every later model must beat).
 
-Run: uv run python -m src.credit.scorecard   (after src.credit.woe)
+Run: uv run python -m src.credit.scorecard   (order: make credit-all)
 
 RUN 2. Run 1 (commit c78ca49) used post-hoc clean-up rules on a CV-chosen k: CV Gini
 rose all the way to k = 266, then dropping positive-sign / high-VIF features one
@@ -41,10 +41,12 @@ from sklearn.model_selection import StratifiedKFold
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 from src.common.config import load_config
-from src.common.io import read_metrics, report, resolve
+from src.common.io import report, resolve
 from src.common.metrics import amex_metric, gini, ks
 from src.common.seed import set_seed
-from src.credit.data import TRAIN, CreditData
+from src.credit import artifacts as A
+from src.credit.artifacts import Artifacts
+from src.credit.data import FIT, HOLDOUT, TRAIN, VAL, CreditData
 from src.credit.woe import load_binning, woe
 
 warnings.filterwarnings("ignore")
@@ -54,6 +56,7 @@ MAX_FEATURES = 30
 MIN_FEATURES = 10
 MIN_GAIN = 0.001
 MAX_VIF = 5.0
+VIF_SAMPLE = 100_000  # customers used to compute VIF (exact VIF on 294k rows is slow)
 
 
 def woe_matrix(d: CreditData, feats: list[str], w: dict) -> pd.DataFrame:
@@ -65,10 +68,10 @@ def fit_logit(X: pd.DataFrame, y: np.ndarray):
     return sm.Logit(y, sm.add_constant(X.astype(float), has_constant="add")).fit(disp=0, maxiter=200)
 
 
-def vifs(X: pd.DataFrame, seed: int, n: int = 100_000) -> pd.Series:
+def vifs(X: pd.DataFrame, seed: int) -> pd.Series:
     if X.shape[1] < 2:
         return pd.Series(1.0, index=X.columns)
-    s = sm.add_constant(X.sample(min(n, len(X)), random_state=seed).astype(float))
+    s = sm.add_constant(X.sample(min(VIF_SAMPLE, len(X)), random_state=seed).astype(float))
     return pd.Series([variance_inflation_factor(s.values, i) for i in range(1, s.shape[1])],
                      index=s.columns[1:])
 
@@ -117,23 +120,23 @@ def cv_gini(X: np.ndarray, y: np.ndarray, seed: int) -> float:
 def main() -> int:
     cfg = load_config("credit")
     c, w = cfg["credit"], cfg["woe"]
-    seed = set_seed()
-    out = resolve(f"{c['results']}/scorecard")
-    out.mkdir(parents=True, exist_ok=True)
+    seed = set_seed(cfg)
+    art = Artifacts(cfg)
+    out = art.dir("scorecard")
     # Must beat the best single feature on train (Part 4), or the scorecard adds nothing.
-    best_single = abs(read_metrics(f"{c['results']}/feature_signal.json")["top10"][0]["gini"])
+    best_single = abs(art.metrics("feature_signal")["best_single_gini"])
 
-    shortlist = pd.read_csv(resolve(f"{c['results']}/woe/shortlist.csv"))
+    shortlist = pd.read_csv(art.table(A.WOE_SHORTLIST))
     iv = shortlist.set_index("feature")["iv"]
     cands = shortlist.feature.tolist()
 
     d = CreditData(cfg)
-    tr, ho, y_all = d.rows(*TRAIN), d.rows("holdout"), d.target
+    tr, ho, y_all = d.rows(*TRAIN), d.rows(HOLDOUT), d.target
     W = woe_matrix(d, cands, w)
     print(f"run {RUN}: train {tr.sum():,} / holdout {ho.sum():,}; {len(cands)} shortlisted features")
 
     Xtr, ytr = W[tr].reset_index(drop=True), y_all[tr]
-    fit, val = d.rows("fit"), d.rows("val")
+    fit, val = d.rows(FIT), d.rows(VAL)
     feats, log = forward_select(W[fit].reset_index(drop=True), y_all[fit],
                                 W[val].reset_index(drop=True), y_all[val], cands, seed)
     log.to_csv(out / "selection_log.csv", index=False)
@@ -149,8 +152,7 @@ def main() -> int:
 
     X_all = sm.add_constant(W[feats].astype(float), has_constant="add")
     score = model.predict(X_all).to_numpy()  # default probability, uncalibrated (Amex subsampled goods at 5%)
-    pd.DataFrame({c["id_col"]: d.ids, "role": d.role, "target": y_all, "score": score}).to_parquet(
-        resolve(c["scorecard_scores"]), index=False)
+    d.write_scores(score, c["scorecard_scores"])
 
     g_tr, g_ho = gini(ytr, score[tr]), gini(y_all[ho], score[ho])
     ks_ho, amex_ho = ks(y_all[ho], score[ho]), amex_metric(y_all[ho], score[ho])
@@ -159,7 +161,7 @@ def main() -> int:
     print(coefs.round(4).to_string())
     print(log.decision.value_counts().to_string())
 
-    return report(f"{c['results']}/scorecard.json", {
+    return report(art.metrics_file("scorecard"), {
         "holdout_gini_beats_best_single": g_ho > best_single,
         "train_holdout_gap_lt_0.03": abs(g_tr - g_ho) < 0.03,
         "all_coefficients_negative": (coefs.coef < 0).all(),

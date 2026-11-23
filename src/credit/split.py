@@ -1,6 +1,6 @@
 """Step 2.4: fixed customer-level roles for every credit model.
 
-Run: uv run python -m src.credit.split   (after src.credit.target)
+Run: uv run python -m src.credit.split   (order: make credit-all)
 
 Each customer gets one role, saved once and reused by every step:
 - 'holdout': stratified 20%, scored once per model at the very end;
@@ -20,23 +20,26 @@ import pandas as pd
 from src.common.config import load_config
 from src.common.io import report, resolve
 from src.common.seed import set_seed
-from src.common.splits import random_fold, stratified_entity_split
+from src.common.splits import stratified_entity_split
+from src.credit.artifacts import Artifacts
+from src.credit.data import FIT, HOLDOUT, ROLE_COL, VAL
 
 
 def assign_roles(labels: pd.DataFrame, c: dict, seed: int) -> pd.DataFrame:
     labels = labels.sort_values(c["id_col"], ignore_index=True)
-    roles = stratified_entity_split(labels[c["id_col"]], labels["target"], c["holdout_frac"], seed)
-    train = np.flatnonzero(roles["split"].to_numpy() == "train")
-    val = train[random_fold(len(train), c["val_frac"], seed)]
-    roles.loc[train, "split"] = "fit"
-    roles.loc[val, "split"] = "val"
-    return roles
+    split = stratified_entity_split(labels[c["id_col"]], labels["target"], c["holdout_frac"], seed)
+    train = np.flatnonzero(split["split"].to_numpy() == "train")
+    val = train[np.random.default_rng(seed).random(len(train)) < c["val_frac"]]
+    role = np.full(len(split), HOLDOUT, dtype=object)
+    role[train] = FIT
+    role[val] = VAL
+    return pd.DataFrame({c["id_col"]: split[c["id_col"]], ROLE_COL: role})
 
 
 def main() -> int:
     cfg = load_config("credit")
     c = cfg["credit"]
-    seed = set_seed()
+    seed = set_seed(cfg)
     idc = c["id_col"]
 
     labels = pd.read_parquet(resolve(c["labels"]))
@@ -44,16 +47,16 @@ def main() -> int:
     roles.to_parquet(resolve(c["split"]), index=False)
 
     df = labels.merge(roles, on=idc, validate="one_to_one")
-    df["side"] = np.where(df["split"] == "holdout", "holdout", "train")
+    df["side"] = np.where(df[ROLE_COL] == HOLDOUT, "holdout", "train")
     rates = df.groupby("side")["target"].mean()
     counts = df["side"].value_counts()
     holdout_share = counts["holdout"] / len(df)
     overlap = len(set(df.loc[df.side == "train", idc]) & set(df.loc[df.side == "holdout", idc]))
-    n_val = int((df["split"] == "val").sum())
+    n_val = int((df[ROLE_COL] == VAL).sum())
 
     print(f"train={counts['train']:,} (rate {rates['train']:.4f}; val {n_val:,})  "
           f"holdout={counts['holdout']:,} (rate {rates['holdout']:.4f})  seed={seed}")
-    return report(f"{c['results']}/split.json", {
+    return report(Artifacts(cfg).metrics_file("split"), {
         "default_rate_gap_lt_0.005": abs(rates["train"] - rates["holdout"]) < 0.005,
         "no_customer_on_both_sides": overlap == 0,
         "holdout_share_ok": abs(holdout_share - c["holdout_frac"]) < 0.001,

@@ -1,6 +1,6 @@
 """Step 2.3: build the credit target table (one row per customer: customer_ID, target).
 
-Run: uv run python -m src.credit.target   (after src.credit.ingest)
+Run: uv run python -m src.credit.target   (order: make credit-all)
 
 Target = 1 if the customer failed to pay within 120 days of their latest
 statement (Amex's definition; the labels file carries it, we don't derive it).
@@ -13,6 +13,7 @@ import sys
 
 from src.common.config import load_config
 from src.common.io import duck, parquet, report, resolve
+from src.credit.artifacts import Artifacts
 
 
 def main() -> int:
@@ -50,7 +51,7 @@ def main() -> int:
     print(f"customers={n:,} default_rate={rate:.4f} defaults={round(rate * n):,} "
           f"labels_without_statements={only_labels} statements_without_label={only_stmts}")
 
-    return report(f"{c['results']}/target.json", {
+    return report(Artifacts(cfg).metrics_file("target"), {
         "expected_customer_count": n == c["expected_customers"],
         "one_row_per_customer": n_unique == n,
         "target_is_binary": bad_values == 0,

@@ -11,7 +11,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from src.common.config import ROOT
+from src.common.config import ROOT, load_config
 from src.common.io import write_metrics
 from src.common.metrics import amex_metric, gini, ks, pr_auc, psi, recall_at_fpr
 from src.common.seed import set_seed
@@ -66,7 +66,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    seed = set_seed()
+    seed = set_seed(load_config())
     rng = np.random.default_rng(seed)
     checks = {}
 

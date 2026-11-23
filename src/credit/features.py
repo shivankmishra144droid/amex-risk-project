@@ -1,6 +1,6 @@
 """Steps 4.1-4.2: per-customer credit features from the statement history.
 
-Run: uv run python -m src.credit.features   (after src.credit.ingest)
+Run: uv run python -m src.credit.features   (order: make credit-all)
 
 Each customer's up-to-13 monthly statements are collapsed to one row:
 - numeric columns: last, mean, min, max, std, delta (= last - first statement)
@@ -27,8 +27,10 @@ import pandas as pd
 from src.common.config import load_config
 from src.common.io import duck, parquet, report, resolve
 from src.common.seed import set_seed
+from src.credit.artifacts import Artifacts
 from src.credit.schema import COUNT_FEATURE, FeatureSchema
 
+# SQL per aggregate; keys must cover schema.NUMERIC_AGGS / CATEGORICAL_AGGS.
 NUMERIC_SQL = {
     "last": "arg_max_null({f}, {d})",
     "mean": "avg({f})",
@@ -36,6 +38,10 @@ NUMERIC_SQL = {
     "max": "max({f})",
     "std": "stddev_samp({f})",
     "delta": "arg_max_null({f}, {d}) - arg_min_null({f}, {d})",
+}
+CATEGORICAL_SQL = {
+    "last": "arg_max_null({f}, {d})",
+    "nunique": "CAST(count(DISTINCT {f}) AS SMALLINT)",
 }
 
 
@@ -54,8 +60,8 @@ def select_sql(nums: list[str], cats: list[str], c: dict) -> str:
         for agg in s.aggs(f):
             exprs.append(f'CAST({NUMERIC_SQL[agg].format(f=f, d=d)} AS FLOAT) AS "{s.name(f, agg)}"')
     for f in cats:
-        exprs.append(f'arg_max_null({f}, {d}) AS "{s.name(f, "last")}"')
-        exprs.append(f'CAST(count(DISTINCT {f}) AS SMALLINT) AS "{s.name(f, "nunique")}"')
+        for agg in s.aggs(f):
+            exprs.append(f'{CATEGORICAL_SQL[agg].format(f=f, d=d)} AS "{s.name(f, agg)}"')
     return ",\n    ".join(exprs)
 
 
@@ -104,7 +110,7 @@ def check_shape(con, cfg: dict, nums: list[str], cats: list[str]) -> dict:
     cols = [r[0] for r in schema]
     float_cols = [r[0] for r in schema if r[1] == "FLOAT"]
     s = FeatureSchema(c)
-    expected_cols = 2 + sum(len(s.aggs(x)) for x in nums + cats)
+    expected_cols = len([idc, COUNT_FEATURE]) + sum(len(s.aggs(x)) for x in nums + cats)
 
     count_exprs = ", ".join('count("' + x + '")' for x in cols)
     non_null = con.execute(f"SELECT {count_exprs} FROM {feats}").fetchone()
@@ -183,7 +189,7 @@ def main() -> int:
     args = parser.parse_args()
 
     cfg = load_config("credit")
-    seed = set_seed()
+    seed = set_seed(cfg)
     con = duck(cfg)
 
     t0 = time.time()
@@ -204,7 +210,7 @@ def main() -> int:
           f"customers, mismatches: {recompute['mismatched_columns']}")
 
     timing = {} if args.skip_build else {"build_seconds": round(build_s)}
-    return report(f"{cfg['credit']['results']}/features.json", checks, {**timing, **shape, **recompute})
+    return report(Artifacts(cfg).metrics_file("features"), checks, {**timing, **shape, **recompute})
 
 
 if __name__ == "__main__":

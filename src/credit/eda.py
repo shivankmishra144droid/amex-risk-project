@@ -1,7 +1,7 @@
 """Step 3.1: credit EDA. Writes tables and plots to results/credit/eda/.
 
-Run: uv run python -m src.credit.eda   (after src.credit.split)
-The notebook notebooks/03_eda_credit.ipynb calls run() and walks through the output.
+Run: uv run python -m src.credit.eda   (order: make credit-all)
+The notebook notebooks/03_eda_credit.ipynb reads these outputs and walks through them.
 
 Anything involving the target uses TRAIN customers only, so no decision made
 from EDA (which features look useful) has peeked at the holdout.
@@ -17,8 +17,11 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from src.common.config import load_config
-from src.common.io import duck, parquet, report, resolve
+from src.common.io import duck, parquet, report
 from src.common.metrics import univariate_gini
+from src.credit import artifacts as A
+from src.credit.artifacts import Artifacts
+from src.credit.data import TRAIN, role_sql
 from src.credit.schema import FeatureSchema
 
 EXPECTED = ["missingness.csv", "statements_per_customer.csv", "feature_groups.csv",
@@ -43,16 +46,17 @@ def last_statement_train(con, stmts: str, labels: str, split: str, idc: str, dat
               (PARTITION BY {idc} ORDER BY {datec} DESC) = 1) s
         JOIN {labels} l USING ({idc})
         JOIN {split} sp USING ({idc})
-        WHERE sp.split <> 'holdout'
+        WHERE sp.{role_sql(*TRAIN)}
     """).fetchdf()
 
 
-def run(cfg: dict) -> dict:
+def main() -> int:
+    cfg = load_config("credit")
     c = cfg["credit"]
+    art = Artifacts(cfg)
     idc, datec = c["id_col"], c["date_col"]
     stmts, labels, split = parquet(c["statements"]), parquet(c["labels"]), parquet(c["split"])
-    out = resolve(f"{c['results']}/eda")
-    out.mkdir(parents=True, exist_ok=True)
+    out = art.dir("eda")
     con = duck(cfg)
 
     cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {stmts}").fetchall()]
@@ -61,7 +65,7 @@ def run(cfg: dict) -> dict:
 
     # 1. Missingness (all customers; no target involved).
     miss = missingness(con, stmts, features)
-    miss.to_csv(out / "missingness.csv", index=False)
+    miss.to_csv(art.table(A.MISSINGNESS), index=False)
     group_miss = (miss.groupby("group")["missing_share"]
                   .agg(features="count", median_missing="median",
                        over_50pct=lambda s: int((s > 0.5).sum()))
@@ -70,7 +74,7 @@ def run(cfg: dict) -> dict:
     # 2. Statements per customer (all customers), and default rate by count (train only).
     per_cust = con.execute(f"""
         SELECT n_statements, count(*) AS customers,
-               avg(target) FILTER (WHERE split <> 'holdout') AS train_default_rate
+               avg(target) FILTER (WHERE {role_sql(*TRAIN)}) AS train_default_rate
         FROM (SELECT {idc}, count(*) AS n_statements FROM {stmts} GROUP BY {idc})
         JOIN {labels} USING ({idc}) JOIN {split} USING ({idc})
         GROUP BY n_statements ORDER BY n_statements
@@ -121,7 +125,7 @@ def run(cfg: dict) -> dict:
     ax.set(xlabel="univariate Gini (last statement, train)", title="Top 20 single features")
     fig.tight_layout(); fig.savefig(out / "univariate_gini_top20.png", dpi=120); plt.close(fig)
 
-    return {
+    summary = {
         "customers": int(per_cust["customers"].sum()),
         "train_customers_last_statement": len(last),
         "features": len(features),
@@ -133,18 +137,11 @@ def run(cfg: dict) -> dict:
         "group_summary": summary_by_group.to_dict("records"),
         "categoricals": {k: v.to_dict("records") for k, v in cats.items()},
     }
-
-
-def main() -> int:
-    cfg = load_config("credit")
-    c = cfg["credit"]
-    summary = run(cfg)
     for k in ("customers", "features", "features_over_50pct_missing",
               "share_with_13_statements", "features_abs_gini_over_0.5"):
         print(f"{k} = {summary[k]}")
     print("top5:", summary["top5_univariate"])
-    out = resolve(f"{c['results']}/eda")
-    return report(f"{c['results']}/eda.json",
+    return report(art.metrics_file("eda"),
                   {"outputs_written": all((out / f).exists() for f in EXPECTED)}, summary)
 
 

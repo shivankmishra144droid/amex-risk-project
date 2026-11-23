@@ -91,6 +91,59 @@ validation fold, same WoE/IV, same scorecard and GBM numbers.
   - `woe.py:39` / `scorecard.py:49` `filterwarnings("ignore")` stays global
     for now (optbinning/statsmodels noise). Narrowing it is out of scope.
 
+## Round 1 verified (commit eb24b65)
+Every results JSON/CSV value and both score files are identical to the
+pre-refactor baseline. The val role equals the old fold exactly (73,584
+customers).
+
+## Round 2 (from two independent reviews)
+
+- **A credit artifacts module names every step output.** Producers write and
+  consumers read through it, and the results root lives in base config.
+  - Results filenames are spelled once by each writer and again by each reader:
+    `woe_audit` ← woe CSVs, feature_signal's `univariate_gini_all.csv` and eda's
+    `missingness.csv`; `scorecard` ← `woe/shortlist.csv` and
+    `feature_signal.json`; `gbm` ← `scorecard.json`.
+  - `common/io.py OUTPUT_DIRS` hardcodes the folder names behind the config paths.
+- **Publish explicit keys rather than reading display lists.**
+  - `scorecard` takes its pass bar from `feature_signal.json["top10"][0]`.
+  - `woe_audit` infers `n_train` from bin counts; `woe.json` has `train_customers`.
+- **`data.py` owns role names, the role column and the score-table layout.**
+  - Role literals in `split.py`, `gbm.py ROLES`, `scorecard`, `woe`, and raw
+    SQL `split <> 'holdout'` in `eda.py`.
+  - `scorecard.py` and `gbm.py` each build the `{id, role, target, score}`
+    table by hand.
+- **The WoE binnings cache records what it was fitted on (fingerprint)** and
+  refits when that changes.
+  - `woe.py fit_all` reuses any `{feature}.pkl` by name only. A new split or new
+    bin settings would silently reuse old bins, and the scorecard would load them.
+  - `woe.py` silently drops a known-trap probe that failed or was renamed. Now
+    that's a check.
+- **The schema owns the aggregate lists.**
+  - Config `numeric_aggs` can't really vary (the SQL map and the recompute check
+    hardcode it).
+  - `features.select_sql` hardcodes the categorical aggregates; the column-count
+    check uses a magic `2`.
+  - `feature_signal` writes `"n_statements"` by hand.
+- **Seeding takes the config explicitly.**
+  - `set_seed()` silently reads only base.yaml; it has an unused parameter and a
+    TensorFlow branch for a package that isn't installed.
+- **Run order is declared once (`make credit-all`).**
+  - The "Run: (after X)" docstrings are wrong (gbm also needs the scorecard;
+    scorecard and woe_audit need feature_signal; features needs labels).
+- **Small surplus.** The one-caller `random_fold` wrapper is inlined, the
+  `vifs(n)` parameter becomes a constant, `eda.run()` merges into `main()`, and
+  the wrong eda docstring is fixed.
+- **Left as is.**
+  - The label column literal `"target"`: it never varies.
+  - The textbook IV band edges in `woe.py`: an external convention, not the
+    shortlist config.
+  - optbinning's own bin labels ("Missing"/"Special") in its bin tables.
+  - The empty `fraud/`, `decision/`, `monitoring/` and `sql/` packages: planned
+    parts.
+  - `eda` scores the numeric-coded categoricals as ordinal in its univariate
+    Gini. Changing that would change the Part 3 numbers.
+
 ## Not code: noted for the owner
 - `AGENTS.md` (untracked) is a full copy of `CLAUDE.md`. Any edit to one must
   be repeated in the other.

@@ -1,6 +1,6 @@
 """Part 5 audit: interrogate the WoE/IV output before building the scorecard on it.
 
-Run: uv run python -m src.credit.woe_audit   (after src.credit.woe)
+Run: uv run python -m src.credit.woe_audit   (order: make credit-all)
 
 The IV > 0.5 "suspicious" rule of thumb fires on many Amex features, so rather
 than counting flags, each flagged feature is checked with evidence:
@@ -25,7 +25,9 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from src.common.config import load_config
-from src.common.io import report, resolve
+from src.common.io import report
+from src.credit import artifacts as A
+from src.credit.artifacts import Artifacts
 from src.credit.schema import FeatureSchema
 
 MOSTLY_MISSING = 0.95  # raw columns this empty: their aggregates' IV rests on few customers
@@ -34,19 +36,20 @@ MOSTLY_MISSING = 0.95  # raw columns this empty: their aggregates' IV rests on f
 def main() -> int:
     cfg = load_config("credit")
     c, w = cfg["credit"], cfg["woe"]
-    res = resolve(c["results"])
-    out = res / "woe"
-    iv = pd.read_csv(out / "iv.csv")
-    stab = pd.read_csv(out / "stability.csv")
-    bins = pd.read_csv(out / "bin_tables.csv")
-    sl = pd.read_csv(out / "shortlist.csv")
-    uni = pd.read_csv(res / "features" / "univariate_gini_all.csv")
-    raw_missing = pd.read_csv(res / "eda" / "missingness.csv").set_index("feature")["missing_share"]
-    n_train = int(bins.loc[bins.feature == iv.feature.iloc[0], "Count"].sum())
+    art = Artifacts(cfg)
+    schema = FeatureSchema(c)
+    iv = pd.read_csv(art.table(A.WOE_IV))
+    stab = pd.read_csv(art.table(A.WOE_STABILITY))
+    bins = pd.read_csv(art.table(A.WOE_BINS))
+    sl = pd.read_csv(art.table(A.WOE_SHORTLIST))
+    uni = pd.read_csv(art.table(A.GINI_ALL))
+    raw_missing = pd.read_csv(art.table(A.MISSINGNESS)).set_index("feature")["missing_share"]
+    n_train = art.metrics("woe")["train_customers"]
+    out = art.dir("woe")
 
     # A1: monotonic WoE across regular bins (excluding Special / Missing).
     regular = bins[~bins.Bin.isin(["Special", "Missing"]) & (bins.Count > 0)]
-    num_feats = set(iv.loc[iv.dtype == "numerical", "feature"])
+    num_feats = {f for f in iv.feature if schema.kind(f) == "numeric"}
 
     def monotonic(s: pd.Series) -> bool:
         d = np.diff(s.to_numpy(float))
@@ -98,10 +101,10 @@ def main() -> int:
     print(f"aggregates of raw columns > {MOSTLY_MISSING:.0%} missing: {len(mostly_missing)}, "
           f"max IV {mostly_missing.iv.max():.3f}")
 
-    return report(f"{c['results']}/woe_audit.json",
+    return report(art.metrics_file("woe_audit"),
                   {"A1_woe_monotonic": not non_mono, "A2_iv_gini_rank_agree": rho >= 0.9}, {
         "non_monotonic": non_mono, "spearman_iv_gini": rho,
-        "flagged_iv_gt_0.5": int(len(flagged)),
+        f"flagged_iv_gt_{w['stable_iv_threshold']}": int(len(flagged)),
         "flagged_unstable": flagged.loc[flagged.stable == False, "feature"].tolist(),
         "flagged_missing_driven": flagged.loc[flagged.missing_driven, "feature"].tolist(),
         "flagged_single_bin_driven": flagged.loc[flagged.single_bin_driven, "feature"].tolist(),

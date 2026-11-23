@@ -1,6 +1,6 @@
 """Part 7: LightGBM challenger on all 1,085 credit features.
 
-Run: uv run python -u -m src.credit.gbm   (after src.credit.features; ~10-20 min)
+Run: uv run python -u -m src.credit.gbm   (order: make credit-all); ~3 min
 
 Design (fixed before the run; hyperparameters NOT tuned against anything):
 - Train on the 80% FIT part of train; early stopping on the fixed 20% VAL part of
@@ -28,13 +28,13 @@ import numpy as np
 import pandas as pd
 
 from src.common.config import load_config
-from src.common.io import read_metrics, report, resolve
+from src.common.io import report, resolve
 from src.common.metrics import amex_metric, gini, ks
 from src.common.seed import set_seed
-from src.credit.data import TRAIN, CreditData
+from src.credit.artifacts import Artifacts
+from src.credit.data import FIT, HOLDOUT, ROLES, TRAIN, VAL, CreditData
 
 PLAN_AMEX = 0.77
-ROLES = ("fit", "val", "holdout")
 
 PARAMS = {
     "objective": "binary", "metric": "auc", "learning_rate": 0.05,
@@ -70,18 +70,19 @@ def load_arrays(d: CreditData) -> tuple[dict, dict]:
 def main() -> int:
     cfg = load_config("credit")
     c = cfg["credit"]
-    seed = set_seed()
-    baseline = read_metrics(f"{c['results']}/scorecard.json")
+    seed = set_seed(cfg)
+    art = Artifacts(cfg)
+    baseline = art.metrics("scorecard")
     base = {"gini": baseline["holdout_gini"], "amex": baseline["holdout_amex_metric"]}
 
     d = CreditData(cfg)
     X, mappings = load_arrays(d)
-    y_fit, y_val, y_ho = d.y("fit"), d.y("val"), d.y("holdout")
+    y_fit, y_val, y_ho = d.y(FIT), d.y(VAL), d.y(HOLDOUT)
     print(f"fit {len(y_fit):,} / val {len(y_val):,} / holdout {len(y_ho):,}; {len(d.names)} features")
 
-    dfit = lgb.Dataset(X["fit"], y_fit, feature_name=d.names, free_raw_data=True).construct()
-    dval = lgb.Dataset(X["val"], y_val, reference=dfit).construct()
-    del X["fit"]; gc.collect()
+    dfit = lgb.Dataset(X[FIT], y_fit, feature_name=d.names, free_raw_data=True).construct()
+    dval = lgb.Dataset(X[VAL], y_val, reference=dfit).construct()
+    del X[FIT]; gc.collect()
 
     t0 = time.time()
     booster = lgb.train({**PARAMS, "seed": seed}, dfit, NUM_ROUNDS, valid_sets=[dval], valid_names=["val"],
@@ -90,8 +91,8 @@ def main() -> int:
     booster.save_model(str(resolve(c["gbm_model"])), num_iteration=booster.best_iteration)
     print(f"best iteration {booster.best_iteration} in {train_s:.0f}s")
 
-    p_val = booster.predict(X["val"], num_iteration=booster.best_iteration)
-    p_ho = booster.predict(X["holdout"], num_iteration=booster.best_iteration)  # the one holdout look
+    p_val = booster.predict(X[VAL], num_iteration=booster.best_iteration)
+    p_ho = booster.predict(X[HOLDOUT], num_iteration=booster.best_iteration)  # the one holdout look
     g_val, g_ho = gini(y_val, p_val), gini(y_ho, p_ho)
     amex_val, amex_ho = amex_metric(y_val, p_val), amex_metric(y_ho, p_ho)
     ks_ho = ks(y_ho, p_ho)
@@ -102,20 +103,17 @@ def main() -> int:
     imp = imp.sort_values("gain", ascending=False, ignore_index=True)
     imp["gain_share"] = imp.gain / imp.gain.sum()
 
-    out = resolve(f"{c['results']}/gbm")
-    out.mkdir(parents=True, exist_ok=True)
-    imp.head(30).to_csv(out / "top30_gain.csv", index=False)
+    imp.head(30).to_csv(art.dir("gbm") / "top30_gain.csv", index=False)
     score = np.full(len(d.ids), np.nan)  # fit-fold scores left out: in-sample GBM scores are overconfident
-    score[d.rows("val")], score[d.rows("holdout")] = p_val, p_ho
-    pd.DataFrame({c["id_col"]: d.ids, "role": d.role, "target": d.target, "score": score}).to_parquet(
-        resolve(c["gbm_scores"]), index=False)
+    score[d.rows(VAL)], score[d.rows(HOLDOUT)] = p_val, p_ho
+    d.write_scores(score, c["gbm_scores"])
 
     print(f"best iter {booster.best_iteration}; val Gini {g_val:.4f}; holdout Gini {g_ho:.4f} "
           f"(scorecard {base['gini']:.4f}); holdout KS {ks_ho:.4f}; "
           f"holdout Amex {amex_ho:.4f} (val {amex_val:.4f}, scorecard {base['amex']:.4f})")
     print(f"features used: {(imp.splits > 0).sum()} of {len(d.names)}")
     print(imp.head(15)[["feature", "gain_share", "splits"]].to_string(index=False))
-    return report(f"{c['results']}/gbm.json", {
+    return report(art.metrics_file("gbm"), {
         "holdout_gini_beats_scorecard": g_ho > base["gini"],
         "holdout_amex_beats_scorecard": amex_ho > base["amex"],
         "holdout_amex_ge_0.77": amex_ho >= PLAN_AMEX,

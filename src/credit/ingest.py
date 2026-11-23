@@ -1,6 +1,6 @@
 """Step 2.2: convert the raw Amex statements CSV to parquet with DuckDB.
 
-Run: uv run python -m src.credit.ingest
+Run: uv run python -m src.credit.ingest   (order: make credit-all)
 
 The 16 GB CSV doesn't fit in RAM, so DuckDB streams it straight to parquet.
 Types are fixed explicitly rather than sniffed: customer_ID and D_63/D_64 are
@@ -14,6 +14,7 @@ import time
 
 from src.common.config import load_config
 from src.common.io import duck, parquet, report, resolve
+from src.credit.artifacts import Artifacts
 
 
 def count_data_lines(path, chunk=1 << 24) -> int:
@@ -76,7 +77,7 @@ def main() -> int:
           f"unique(customer,date)={n_pairs:,} columns={n_cols}")
     print(f"statements per customer min/median/max = {stmts}; dates {dates[0]} .. {dates[1]}")
 
-    return report(f"{c['results']}/ingest.json", {
+    return report(Artifacts(cfg).metrics_file("ingest"), {
         "rows_match_csv": pq_rows == csv_rows,
         "one_row_per_customer_statement": n_pairs == pq_rows,
         "all_columns_kept": n_cols == len(header),

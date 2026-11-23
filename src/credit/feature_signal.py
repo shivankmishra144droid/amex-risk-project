@@ -1,6 +1,6 @@
 """Step 4.3: which aggregates carry signal? Univariate Gini of every feature, TRAIN only.
 
-Run: uv run python -m src.credit.feature_signal   (after src.credit.features)
+Run: uv run python -m src.credit.feature_signal   (order: make credit-all)
 
 Answers "did aggregating the history add anything over the latest statement?"
 by comparing, per source column, the best aggregate's |Gini| with last's.
@@ -11,14 +11,17 @@ lower risk, as the Part 3 EDA found).
 import sys
 
 from src.common.config import load_config
-from src.common.io import report, resolve
+from src.common.io import report
 from src.common.metrics import univariate_gini
+from src.credit import artifacts as A
+from src.credit.artifacts import Artifacts
 from src.credit.data import TRAIN, CreditData
+from src.credit.schema import COUNT_FEATURE
 
 
 def main() -> int:
     cfg = load_config("credit")
-    c = cfg["credit"]
+    art = Artifacts(cfg)
     d = CreditData(cfg)
     s = d.schema
 
@@ -31,9 +34,8 @@ def main() -> int:
     # them out of the numeric comparison (reported separately as cat_last).
     uni.loc[uni["feature"].map(s.kind) == "categorical", "agg"] = "cat_last"
 
-    out = resolve(f"{c['results']}/features")
-    out.mkdir(parents=True, exist_ok=True)
-    uni.to_csv(out / "univariate_gini_all.csv", index=False)
+    out = art.dir("features")
+    uni.to_csv(art.table(A.GINI_ALL), index=False)
 
     by_agg = (uni.groupby("agg")["abs_gini"]
               .agg(features="count", median_abs_gini="median", max_abs_gini="max")
@@ -54,7 +56,8 @@ def main() -> int:
     like_for_like = (per_source.loc[comparable].median()
                      .sort_values(ascending=False).rename("median_abs_gini"))
 
-    n_stat = uni.loc[uni.feature == "n_statements", "gini"].iloc[0]
+    n_stat = uni.loc[uni.feature == COUNT_FEATURE, "gini"].iloc[0]
+    best = uni.iloc[0]
     print(by_agg.to_string(index=False))
     print(best_agg.to_string(index=False))
     print(f"n_statements gini={n_stat:.4f}; median lift of best agg over last = {lift.median():.4f}; "
@@ -63,7 +66,7 @@ def main() -> int:
     print(like_for_like.to_string())
     print(uni.head(10)[["feature", "gini", "missing_share"]].to_string(index=False))
 
-    return report(f"{c['results']}/feature_signal.json", {
+    return report(art.metrics_file("feature_signal"), {
         "report_written": all((out / f).exists() for f in
                               ["univariate_gini_all.csv", "gini_by_aggregate.csv",
                                "best_aggregate_per_source.csv"]),
@@ -71,6 +74,7 @@ def main() -> int:
     }, {
         "train_customers": int(d.rows(*TRAIN).sum()), "features_scored": len(uni),
         "n_statements_gini": n_stat,
+        "best_single_feature": best.feature, "best_single_gini": best.gini,
         "features_abs_gini_over_0.5": int((uni["abs_gini"] > 0.5).sum()),
         "median_lift_best_agg_over_last": float(lift.median()),
         "sources_where_agg_beats_last_by_0.02": int((lift > 0.02).sum()),

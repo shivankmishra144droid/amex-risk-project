@@ -1,5 +1,8 @@
 seed: 42
 
+# Every step's metrics JSON and tables live under here, one folder per pipeline.
+results_root: results
+
 duckdb:
   memory_limit: 8GB
   threads: 4                   # each thread keeps its own aggregation state; 12 ran out of memory in Part 4

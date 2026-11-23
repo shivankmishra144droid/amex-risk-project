@@ -1,6 +1,6 @@
 """Part 5: WoE binning + IV for every credit feature, fitted on TRAIN customers only.
 
-Run: uv run python -m src.credit.woe   (after src.credit.features; restartable)
+Run: uv run python -m src.credit.woe   (order: make credit-all); restartable
 
 Memory: the feature table is read one column at a time, so peak memory stays
 at a few hundred MB regardless of the 1,085 features.
@@ -22,6 +22,7 @@ Pass bars:
     100k train sample, higher-IV feature kept; size reported.
 """
 
+import hashlib
 import pickle
 import sys
 import time
@@ -34,7 +35,9 @@ from optbinning import OptimalBinning
 from src.common.config import load_config
 from src.common.io import report, resolve
 from src.common.seed import set_seed
-from src.credit.data import TRAIN, CreditData
+from src.credit import artifacts as A
+from src.credit.artifacts import Artifacts
+from src.credit.data import FIT, TRAIN, VAL, CreditData
 
 warnings.filterwarnings("ignore")
 
@@ -79,8 +82,21 @@ def iv_from_woe_column(w: np.ndarray, y: np.ndarray) -> tuple[float, float]:
     return iv, float(np.abs(woe_rec - g.index.to_numpy()).max())
 
 
-def fit_all(d: CreditData, w: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """5.1: fit every feature (skipping ones already saved), return IV summary + long bin table."""
+def fingerprint(d: CreditData, w: dict, features_path) -> str:
+    """What a saved binning was fitted on: bin settings, the exact train customers and
+    labels, and the feature table version. A cached binning is reused only if it matches."""
+    h = hashlib.sha256()
+    h.update(repr((w["min_bin_size"], w["monotonic_trend"])).encode())
+    h.update("|".join(d.ids[d.rows(*TRAIN)]).encode())
+    h.update(d.y(*TRAIN).tobytes())
+    st = resolve(features_path).stat()
+    h.update(f"{st.st_size}:{st.st_mtime_ns}".encode())
+    return h.hexdigest()
+
+
+def fit_all(d: CreditData, w: dict, fp: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """5.1: fit every feature (reusing saved binnings with the same fingerprint),
+    return IV summary + long bin table."""
     bdir = resolve(w["binnings_dir"])
     bdir.mkdir(parents=True, exist_ok=True)
     rows, tables = [], []
@@ -88,15 +104,15 @@ def fit_all(d: CreditData, w: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     y = d.y(*TRAIN)
     for i, f in enumerate(d.names, 1):
         path = bdir / f"{f}.pkl"
-        if path.exists():
-            rec = pickle.loads(path.read_bytes())
-        else:
+        rec = pickle.loads(path.read_bytes()) if path.exists() else None
+        if rec is None or rec.get("fingerprint") != fp:
             try:
                 ob = fit_binning(f, binning_dtype(d, f), d.column(f, *TRAIN), y, w)
                 bt = ob.binning_table.build()
                 rec = {"ob": ob, "status": ob.status, "error": None, "table": bt}
             except Exception as e:  # logged, counted against the 1% bar
                 rec = {"ob": None, "status": "FAILED", "error": repr(e)[:300], "table": None}
+            rec["fingerprint"] = fp
             path.write_bytes(pickle.dumps(rec))
         bt = rec["table"]
         if bt is not None:
@@ -129,6 +145,7 @@ def check_recompute(d: CreditData, iv: pd.DataFrame, w: dict, seed: int) -> dict
     """5.2: IV/WoE recomputed from the transformed train column vs the binning table."""
     ok = iv[iv.status != "FAILED"]
     fixed = [f for f in w["known_traps"] if f in set(ok.feature)]
+    missing_traps = sorted(set(w["known_traps"]) - set(fixed))
     rest = ok[~ok.feature.isin(fixed)].sample(w["recompute_features"] - len(fixed), random_state=seed)
     out = []
     for f in fixed + rest.feature.tolist():
@@ -139,19 +156,19 @@ def check_recompute(d: CreditData, iv: pd.DataFrame, w: dict, seed: int) -> dict
                     "iv_abs_diff": abs(iv_rec - iv_tab), "max_woe_abs_diff": woe_err})
     df = pd.DataFrame(out)
     passed = ((df.iv_abs_diff < 1e-6) & (df.max_woe_abs_diff < 1e-6)).all()
-    return {"passed": passed, "table": df}
+    return {"passed": passed, "table": df, "missing_traps": missing_traps}
 
 
 def check_stability(d: CreditData, iv: pd.DataFrame, w: dict) -> pd.DataFrame:
     """5.3: for IV > threshold, fit bins on the fit fold, measure IV on the val fold."""
-    y_fit, y_chk = d.y("fit"), d.y("val")
+    y_fit, y_chk = d.y(FIT), d.y(VAL)
     flagged = iv[(iv.iv > w["stable_iv_threshold"]) & (iv.status != "FAILED")].feature.tolist()
     rows = []
     t0 = time.time()
     for i, f in enumerate(flagged, 1):
-        ob = fit_binning(f, binning_dtype(d, f), d.column(f, "fit"), y_fit, w)
+        ob = fit_binning(f, binning_dtype(d, f), d.column(f, FIT), y_fit, w)
         iv_fit = float(ob.binning_table.build().loc["Totals", "IV"])
-        iv_chk, _ = iv_from_woe_column(woe(ob, d.column(f, "val")), y_chk)
+        iv_chk, _ = iv_from_woe_column(woe(ob, d.column(f, VAL)), y_chk)
         rows.append({"feature": f, "iv_fit": iv_fit, "iv_check": iv_chk, "ratio": iv_chk / iv_fit})
         if i % 50 == 0 or i == len(flagged):
             print(f"  stability {i}/{len(flagged)} ({time.time() - t0:.0f}s)", flush=True)
@@ -192,28 +209,27 @@ def shortlist(d: CreditData, iv: pd.DataFrame, stab: pd.DataFrame, w: dict, seed
 def main() -> int:
     cfg = load_config("credit")
     c, w = cfg["credit"], cfg["woe"]
-    seed = set_seed()
-    out = resolve(f"{c['results']}/woe")
-    out.mkdir(parents=True, exist_ok=True)
+    seed = set_seed(cfg)
+    art = Artifacts(cfg)
 
     d = CreditData(cfg)
     n_train = int(d.rows(*TRAIN).sum())
     print(f"train customers {n_train:,}, features {len(d.names)}")
 
-    iv, long = fit_all(d, w)
-    iv.to_csv(out / "iv.csv", index=False)
-    long.to_csv(out / "bin_tables.csv", index=False)
+    iv, long = fit_all(d, w, fingerprint(d, w, c["features"]))
+    iv.to_csv(art.table(A.WOE_IV), index=False)
+    long.to_csv(art.table(A.WOE_BINS), index=False)
     n_fail = int((iv.status == "FAILED").sum())
     inf_woe = int(np.isinf(pd.to_numeric(long["WoE"], errors="coerce")).sum())
 
     rec = check_recompute(d, iv, w, seed)
-    rec["table"].to_csv(out / "recompute_check.csv", index=False)
+    rec["table"].to_csv(art.dir("woe") / "recompute_check.csv", index=False)
 
     stab = check_stability(d, iv, w)
-    stab.to_csv(out / "stability.csv", index=False)
+    stab.to_csv(art.table(A.WOE_STABILITY), index=False)
 
     sl, max_corr = shortlist(d, iv, stab, w, seed)
-    sl.to_csv(out / "shortlist.csv", index=False)
+    sl.to_csv(art.table(A.WOE_SHORTLIST), index=False)
 
     bands = pd.cut(iv.iv, [-np.inf, 0.02, 0.1, 0.3, 0.5, np.inf],
                    labels=["useless <0.02", "weak 0.02-0.1", "medium 0.1-0.3",
@@ -227,9 +243,10 @@ def main() -> int:
     print(f"shortlist: {len(sl)} features, max pairwise |corr| {max_corr:.3f}")
     print(sl.head(25)[["feature", "iv", "n_bins", "missing_iv_share"]].to_string(index=False))
 
-    return report(f"{c['results']}/woe.json", {
+    return report(art.metrics_file("woe"), {
         "5.1_fail_share_ok": n_fail <= w["max_fail_share"] * len(d.names),
         "5.1_no_infinite_woe": inf_woe == 0,
+        "5.2_known_traps_binned": not rec["missing_traps"],
         "5.2_recompute_matches": rec["passed"],
         "5.3_all_flagged_stable": stab.stable.all(),
         "5.4_shortlist_iv_ok": (sl.iv >= w["shortlist_min_iv"]).all(),

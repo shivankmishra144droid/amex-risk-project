@@ -6,6 +6,9 @@ Names are `{source}_{agg}` (e.g. P_2_last, D_63_nunique), plus `n_statements`.
 """
 
 GROUPS = {"D": "Delinquency", "S": "Spend", "P": "Payment", "B": "Balance", "R": "Risk"}
+# Per-customer aggregates. delta = last - first statement.
+NUMERIC_AGGS = ["last", "mean", "min", "max", "std", "delta"]
+# A mean of category codes is meaningless, so categoricals get these only.
 CATEGORICAL_AGGS = ["last", "nunique"]
 COUNT_FEATURE = "n_statements"
 
@@ -14,7 +17,6 @@ class FeatureSchema:
     def __init__(self, c: dict):
         self.categorical = set(c["categorical_cols"])
         self.text = set(c["string_cols"])
-        self.numeric_aggs = list(c["numeric_aggs"])
 
     @staticmethod
     def name(source: str, agg: str) -> str:
@@ -29,7 +31,7 @@ class FeatureSchema:
         return source, agg
 
     def aggs(self, source: str) -> list[str]:
-        return CATEGORICAL_AGGS if source in self.categorical else self.numeric_aggs
+        return CATEGORICAL_AGGS if source in self.categorical else NUMERIC_AGGS
 
     def kind(self, feature: str) -> str:
         """'text' | 'categorical' | 'numeric'. Only a categorical's latest value is a

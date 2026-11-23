@@ -20,8 +20,3 @@ def stratified_entity_split(
     )
     split = np.where(ids.isin(set(train_ids)), "train", "holdout")
     return pd.DataFrame({ids.name: ids.to_numpy(), "split": split})
-
-
-def random_fold(n: int, frac: float, seed: int) -> np.ndarray:
-    """Boolean mask choosing ~`frac` of `n` rows at random (seeded): a validation fold."""
-    return np.random.default_rng(seed).random(n) < frac

@@ -3,20 +3,17 @@ credit:
   raw_labels: data/raw/amex/train_labels.csv
   statements: data/processed/credit_statements.parquet   # one row per customer per statement
   labels: data/processed/credit_labels.parquet           # one row per customer: customer_ID, target
-  split: data/processed/credit_split.parquet             # one row per customer: customer_ID, split (fit / val / holdout)
+  split: data/processed/credit_split.parquet             # one row per customer: customer_ID, role (fit / val / holdout)
   features: data/processed/credit_features.parquet       # one row per customer: aggregated history
   scorecard_scores: data/processed/credit_scorecard_scores.parquet
   gbm_model: data/processed/credit_gbm.txt
   gbm_scores: data/processed/credit_gbm_scores.parquet
-  results: results/credit                                # step metrics JSON + tables
 
   # Categorical columns (Kaggle data description). Numeric-coded ones stay float;
   # they get last + nunique only, since a mean of category codes is meaningless.
   categorical_cols: [B_30, B_38, D_114, D_116, D_117, D_120, D_126, D_63, D_64, D_66, D_68]
   # The categoricals stored as text in the raw CSV; every other column is read as float32.
   string_cols: [D_63, D_64]
-  # Per-customer aggregates of every numeric column. delta = last - first statement.
-  numeric_aggs: [last, mean, min, max, std, delta]
   date_col: S_2
   id_col: customer_ID
 

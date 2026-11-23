@@ -7,20 +7,18 @@ from pathlib import Path
 
 import numpy as np
 
-from src.common.config import ROOT
-
-# Generated outputs. Rewriting them doesn't make the code that produced them dirty.
-OUTPUT_DIRS = ("results", "data")
+from src.common.config import ROOT, load_config
 
 
 def git_state() -> tuple[str, bool]:
-    """(HEAD hash, whether tracked code/config has uncommitted changes)."""
+    """(HEAD hash, whether tracked code/config has uncommitted changes).
+    Generated results don't count: rewriting them doesn't change the code."""
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.strip()
     dirty = subprocess.run(
         ["git", "status", "--porcelain", "--untracked-files=no", "--", ".",
-         *[f":!{d}" for d in OUTPUT_DIRS]],
+         f":!{load_config()['results_root']}"],
         cwd=ROOT, capture_output=True, text=True, check=True,
     ).stdout.strip()
     return head, bool(dirty)
