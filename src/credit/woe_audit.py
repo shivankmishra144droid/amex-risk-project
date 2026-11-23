@@ -44,7 +44,7 @@ def main() -> int:
     sl = pd.read_csv(art.table(A.WOE_SHORTLIST))
     uni = pd.read_csv(art.table(A.GINI_ALL))
     raw_missing = pd.read_csv(art.table(A.MISSINGNESS)).set_index("feature")["missing_share"]
-    n_train = art.metrics("woe")["train_customers"]
+    n_train = art.metrics(A.WOE)["train_customers"]
     out = art.dir("woe")
 
     # A1: monotonic WoE across regular bins (excluding Special / Missing).

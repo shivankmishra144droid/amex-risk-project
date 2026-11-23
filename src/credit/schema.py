@@ -17,6 +17,11 @@ class FeatureSchema:
     def __init__(self, c: dict):
         self.categorical = set(c["categorical_cols"])
         self.text = set(c["string_cols"])
+        self._not_features = {c["id_col"], c["date_col"]}
+
+    def source_columns(self, statement_columns: list[str]) -> list[str]:
+        """The statement columns that features are built from (everything but id and date)."""
+        return [x for x in statement_columns if x not in self._not_features]
 
     @staticmethod
     def name(source: str, agg: str) -> str:

@@ -49,7 +49,7 @@ def column_plan(con, c: dict) -> tuple[list[str], list[str]]:
     """(numeric, categorical) source columns of the statements table."""
     s = FeatureSchema(c)
     cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {parquet(c['statements'])}").fetchall()]
-    feats = [x for x in cols if x not in (c["id_col"], c["date_col"])]
+    feats = s.source_columns(cols)
     return [x for x in feats if x not in s.categorical], [x for x in feats if x in s.categorical]
 
 

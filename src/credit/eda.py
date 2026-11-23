@@ -24,9 +24,6 @@ from src.credit.artifacts import Artifacts
 from src.credit.data import TRAIN, role_sql
 from src.credit.schema import FeatureSchema
 
-EXPECTED = ["missingness.csv", "statements_per_customer.csv", "feature_groups.csv",
-            "univariate_gini_last_statement.csv", "missingness.png",
-            "statements_per_customer.png", "univariate_gini_top20.png"]
 
 
 def missingness(con, stmts: str, features: list[str]) -> pd.DataFrame:
@@ -57,15 +54,21 @@ def main() -> int:
     idc, datec = c["id_col"], c["date_col"]
     stmts, labels, split = parquet(c["statements"]), parquet(c["labels"]), parquet(c["split"])
     out = art.dir("eda")
+    written = []
+
+    def save(path):
+        written.append(path)
+        return path
+
     con = duck(cfg)
 
     cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {stmts}").fetchall()]
-    features = [f for f in cols if f not in (idc, datec)]
+    features = FeatureSchema(c).source_columns(cols)
     numeric = [f for f in features if f not in c["string_cols"]]
 
     # 1. Missingness (all customers; no target involved).
     miss = missingness(con, stmts, features)
-    miss.to_csv(art.table(A.MISSINGNESS), index=False)
+    miss.to_csv(save(art.table(A.MISSINGNESS)), index=False)
     group_miss = (miss.groupby("group")["missing_share"]
                   .agg(features="count", median_missing="median",
                        over_50pct=lambda s: int((s > 0.5).sum()))
@@ -79,25 +82,25 @@ def main() -> int:
         JOIN {labels} USING ({idc}) JOIN {split} USING ({idc})
         GROUP BY n_statements ORDER BY n_statements
     """).fetchdf()
-    per_cust.to_csv(out / "statements_per_customer.csv", index=False)
+    per_cust.to_csv(save(out / "statements_per_customer.csv"), index=False)
 
     # 3. Univariate predictive power on each train customer's last statement.
     last = last_statement_train(con, stmts, labels, split, idc, datec)
     uni = univariate_gini(((f, last[f]) for f in numeric), last["target"])
     uni["group"] = uni["feature"].map(FeatureSchema.group)
-    uni.to_csv(out / "univariate_gini_last_statement.csv", index=False)
+    uni.to_csv(save(out / "univariate_gini_last_statement.csv"), index=False)
     group_power = (uni.groupby("group")["abs_gini"]
                    .agg(features="count", median_abs_gini="median", max_abs_gini="max")
                    .reset_index().sort_values("median_abs_gini", ascending=False))
     summary_by_group = group_miss.merge(group_power.drop(columns="features"), on="group")
-    summary_by_group.to_csv(out / "feature_groups.csv", index=False)
+    summary_by_group.to_csv(save(out / "feature_groups.csv"), index=False)
 
     # 4. The two text categoricals: default rate per level (train only).
     cats = {}
     for col in c["string_cols"]:
         t = (last.assign(**{col: last[col].fillna("<missing>")})
              .groupby(col)["target"].agg(customers="count", default_rate="mean").reset_index())
-        t.to_csv(out / f"categorical_{col}.csv", index=False)
+        t.to_csv(save(out / f"categorical_{col}.csv"), index=False)
         cats[col] = t
 
     # Plots.
@@ -107,7 +110,7 @@ def main() -> int:
     ax[1].plot(per_cust["n_statements"], per_cust["train_default_rate"], marker="o")
     ax[1].set(xlabel="statements per customer", ylabel="default rate (train)",
               title="Default rate by history length")
-    fig.tight_layout(); fig.savefig(out / "statements_per_customer.png", dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(save(out / "statements_per_customer.png"), dpi=120); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(12, 4))
     colors = {g: plt.cm.tab10(i) for i, g in enumerate(sorted(miss["group"].unique()))}
@@ -116,14 +119,14 @@ def main() -> int:
     ax.set(xlabel="features (sorted)", ylabel="share missing", title="Missingness per feature")
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=v) for v in colors.values()],
               labels=list(colors), ncol=len(colors), fontsize=8)
-    fig.tight_layout(); fig.savefig(out / "missingness.png", dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(save(out / "missingness.png"), dpi=120); plt.close(fig)
 
     top = uni.head(20).iloc[::-1]
     fig, ax = plt.subplots(figsize=(7, 6))
     ax.barh(top["feature"], top["gini"], color=top["group"].map(colors))
     ax.axvline(0, color="grey", lw=0.8)
     ax.set(xlabel="univariate Gini (last statement, train)", title="Top 20 single features")
-    fig.tight_layout(); fig.savefig(out / "univariate_gini_top20.png", dpi=120); plt.close(fig)
+    fig.tight_layout(); fig.savefig(save(out / "univariate_gini_top20.png"), dpi=120); plt.close(fig)
 
     summary = {
         "customers": int(per_cust["customers"].sum()),
@@ -142,7 +145,7 @@ def main() -> int:
         print(f"{k} = {summary[k]}")
     print("top5:", summary["top5_univariate"])
     return report(art.metrics_file("eda"),
-                  {"outputs_written": all((out / f).exists() for f in EXPECTED)}, summary)
+                  {"outputs_written": all(p.exists() for p in written)}, summary)
 
 
 if __name__ == "__main__":

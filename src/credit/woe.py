@@ -51,11 +51,15 @@ def _input(x: np.ndarray, dtype: str) -> np.ndarray:
     return x.astype(object) if dtype == "categorical" else x
 
 
+def binning_settings(w: dict, dtype: str) -> dict:
+    """Everything passed to OptimalBinning besides name and dtype. The cache
+    fingerprint hashes this same dict, so a new setting can't be missed."""
+    return {"min_bin_size": w["min_bin_size"],
+            "monotonic_trend": w["monotonic_trend"] if dtype == "numerical" else None}
+
+
 def fit_binning(f: str, dtype: str, x, y, w: dict) -> OptimalBinning:
-    ob = OptimalBinning(
-        name=f, dtype=dtype, min_bin_size=w["min_bin_size"],
-        monotonic_trend=w["monotonic_trend"] if dtype == "numerical" else None,
-    )
+    ob = OptimalBinning(name=f, dtype=dtype, **binning_settings(w, dtype))
     ob.fit(_input(x, dtype), y)
     return ob
 
@@ -86,7 +90,7 @@ def fingerprint(d: CreditData, w: dict, features_path) -> str:
     """What a saved binning was fitted on: bin settings, the exact train customers and
     labels, and the feature table version. A cached binning is reused only if it matches."""
     h = hashlib.sha256()
-    h.update(repr((w["min_bin_size"], w["monotonic_trend"])).encode())
+    h.update(repr([binning_settings(w, t) for t in ("numerical", "categorical")]).encode())
     h.update("|".join(d.ids[d.rows(*TRAIN)]).encode())
     h.update(d.y(*TRAIN).tobytes())
     st = resolve(features_path).stat()
@@ -243,7 +247,7 @@ def main() -> int:
     print(f"shortlist: {len(sl)} features, max pairwise |corr| {max_corr:.3f}")
     print(sl.head(25)[["feature", "iv", "n_bins", "missing_iv_share"]].to_string(index=False))
 
-    return report(art.metrics_file("woe"), {
+    return report(art.metrics_file(A.WOE), {
         "5.1_fail_share_ok": n_fail <= w["max_fail_share"] * len(d.names),
         "5.1_no_infinite_woe": inf_woe == 0,
         "5.2_known_traps_binned": not rec["missing_traps"],

@@ -66,7 +66,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    seed = set_seed(load_config())
+    cfg = load_config()
+    seed = set_seed(cfg)
     rng = np.random.default_rng(seed)
     checks = {}
 
@@ -122,7 +123,7 @@ def main() -> int:
     if args.write:
         out = write_metrics(
             {"all_pass": ok, "checks": {k: float(v) for k, (v, _) in checks.items()}},
-            "results/common/metrics_sanity.json",
+            f"{cfg['results_root']}/common/metrics_sanity.json",
         )
         print(f"wrote {out.relative_to(ROOT)}")
     return 0 if ok else 1

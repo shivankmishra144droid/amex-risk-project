@@ -31,6 +31,7 @@ from src.common.config import load_config
 from src.common.io import report, resolve
 from src.common.metrics import amex_metric, gini, ks
 from src.common.seed import set_seed
+from src.credit import artifacts as A
 from src.credit.artifacts import Artifacts
 from src.credit.data import FIT, HOLDOUT, ROLES, TRAIN, VAL, CreditData
 
@@ -72,7 +73,7 @@ def main() -> int:
     c = cfg["credit"]
     seed = set_seed(cfg)
     art = Artifacts(cfg)
-    baseline = art.metrics("scorecard")
+    baseline = art.metrics(A.SCORECARD)
     base = {"gini": baseline["holdout_gini"], "amex": baseline["holdout_amex_metric"]}
 
     d = CreditData(cfg)
@@ -116,7 +117,7 @@ def main() -> int:
     return report(art.metrics_file("gbm"), {
         "holdout_gini_beats_scorecard": g_ho > base["gini"],
         "holdout_amex_beats_scorecard": amex_ho > base["amex"],
-        "holdout_amex_ge_0.77": amex_ho >= PLAN_AMEX,
+        f"holdout_amex_ge_{PLAN_AMEX:g}": amex_ho >= PLAN_AMEX,
         "val_holdout_gini_gap_lt_0.01": abs(g_val - g_ho) < 0.01,
         "holdout_auc_lt_0.99": (g_ho + 1) / 2 < 0.99,
     }, {

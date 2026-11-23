@@ -144,6 +144,30 @@ customers).
   - `eda` scores the numeric-coded categoricals as ordinal in its univariate
     Gini. Changing that would change the Part 3 numbers.
 
+## Round 2 verified (commit fc9d4ad)
+WoE binnings were refitted from scratch under the fingerprinted cache and
+matched exactly. Scorecard and GBM scores were identical. The only
+differences were intended new keys.
+
+## Round 3 (final review)
+
+- **One binning-settings dict feeds both `OptimalBinning` and the cache
+  fingerprint.**
+  - `woe.py` fingerprint repeated `(min_bin_size, monotonic_trend)` by hand,
+    so a new setting would silently reuse stale bins.
+- **"Outputs written" checks test the paths each step actually wrote.**
+  - `feature_signal.py` and `eda.py EXPECTED` re-spelled their filenames, so a
+    leftover tracked file from an old name would pass.
+- **Metrics step names that a later step reads (`FEATURE_SIGNAL`, `WOE`,
+  `SCORECARD`) are shared constants in `artifacts.py`.**
+- **`check_metrics` writes under `results_root`** instead of a hardcoded
+  `results/common/...`.
+- **Check names come from the constants they state.** `max_vif_lt_5`,
+  `feature_count_10_to_30` and `holdout_amex_ge_0.77` come out identical.
+- **The schema owns "source columns = statement columns except id and date".**
+  - It was written twice, in `eda.py` and `features.py`.
+- Removed an unused `resolve` import in `scorecard.py`.
+
 ## Not code: noted for the owner
 - `AGENTS.md` (untracked) is a full copy of `CLAUDE.md`. Any edit to one must
   be repeated in the other.

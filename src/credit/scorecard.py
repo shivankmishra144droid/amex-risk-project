@@ -41,7 +41,7 @@ from sklearn.model_selection import StratifiedKFold
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 from src.common.config import load_config
-from src.common.io import report, resolve
+from src.common.io import report
 from src.common.metrics import amex_metric, gini, ks
 from src.common.seed import set_seed
 from src.credit import artifacts as A
@@ -124,7 +124,7 @@ def main() -> int:
     art = Artifacts(cfg)
     out = art.dir("scorecard")
     # Must beat the best single feature on train (Part 4), or the scorecard adds nothing.
-    best_single = abs(art.metrics("feature_signal")["best_single_gini"])
+    best_single = abs(art.metrics(A.FEATURE_SIGNAL)["best_single_gini"])
 
     shortlist = pd.read_csv(art.table(A.WOE_SHORTLIST))
     iv = shortlist.set_index("feature")["iv"]
@@ -161,12 +161,12 @@ def main() -> int:
     print(coefs.round(4).to_string())
     print(log.decision.value_counts().to_string())
 
-    return report(art.metrics_file("scorecard"), {
+    return report(art.metrics_file(A.SCORECARD), {
         "holdout_gini_beats_best_single": g_ho > best_single,
         "train_holdout_gap_lt_0.03": abs(g_tr - g_ho) < 0.03,
         "all_coefficients_negative": (coefs.coef < 0).all(),
-        "max_vif_lt_5": coefs.vif.max() < MAX_VIF,
-        "feature_count_10_to_30": MIN_FEATURES <= len(feats) <= MAX_FEATURES,
+        f"max_vif_lt_{MAX_VIF:g}": coefs.vif.max() < MAX_VIF,
+        f"feature_count_{MIN_FEATURES}_to_{MAX_FEATURES}": MIN_FEATURES <= len(feats) <= MAX_FEATURES,
     }, {
         "run": RUN, "holdout_look": 2, "run1_commit": "c78ca49",
         "best_single_gini": best_single,

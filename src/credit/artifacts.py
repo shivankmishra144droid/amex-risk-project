@@ -9,13 +9,18 @@ from pathlib import Path
 
 from src.common.io import read_metrics, resolve
 
-# Tables read by a later step: (step, filename).
+# Steps whose metrics JSON a later step reads.
+FEATURE_SIGNAL = "feature_signal"  # -> scorecard (best single feature)
+WOE = "woe"                        # -> woe_audit (train customers)
+SCORECARD = "scorecard"            # -> gbm (baseline to beat)
+
+# Tables read by a later step: (folder, filename).
 GINI_ALL = ("features", "univariate_gini_all.csv")   # feature_signal -> woe_audit
 MISSINGNESS = ("eda", "missingness.csv")             # eda -> woe_audit
-WOE_IV = ("woe", "iv.csv")                           # woe -> woe_audit
-WOE_BINS = ("woe", "bin_tables.csv")                 # woe -> woe_audit
-WOE_STABILITY = ("woe", "stability.csv")             # woe -> woe_audit
-WOE_SHORTLIST = ("woe", "shortlist.csv")             # woe -> scorecard, woe_audit
+WOE_IV = (WOE, "iv.csv")                             # woe -> woe_audit
+WOE_BINS = (WOE, "bin_tables.csv")                   # woe -> woe_audit
+WOE_STABILITY = (WOE, "stability.csv")               # woe -> woe_audit
+WOE_SHORTLIST = (WOE, "shortlist.csv")               # woe -> scorecard, woe_audit
 
 
 class Artifacts:

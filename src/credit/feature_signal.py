@@ -34,18 +34,19 @@ def main() -> int:
     # them out of the numeric comparison (reported separately as cat_last).
     uni.loc[uni["feature"].map(s.kind) == "categorical", "agg"] = "cat_last"
 
-    out = art.dir("features")
-    uni.to_csv(art.table(A.GINI_ALL), index=False)
+    out = art.table(A.GINI_ALL).parent
+    written = [art.table(A.GINI_ALL), out / "gini_by_aggregate.csv", out / "best_aggregate_per_source.csv"]
+    uni.to_csv(written[0], index=False)
 
     by_agg = (uni.groupby("agg")["abs_gini"]
               .agg(features="count", median_abs_gini="median", max_abs_gini="max")
               .sort_values("median_abs_gini", ascending=False).reset_index())
-    by_agg.to_csv(out / "gini_by_aggregate.csv", index=False)
+    by_agg.to_csv(written[1], index=False)
 
     num = uni[uni["feature"].map(s.is_numeric_source)]
     per_source = num.pivot_table(index="source", columns="agg", values="abs_gini")
     best_agg = per_source.idxmax(axis=1).value_counts().rename("sources_where_best").reset_index()
-    best_agg.to_csv(out / "best_aggregate_per_source.csv", index=False)
+    best_agg.to_csv(written[2], index=False)
     lift = (per_source.max(axis=1) - per_source["last"]).dropna()
 
     # Like-for-like: each Gini is scored on that feature's non-null rows, and _last is null
@@ -66,10 +67,8 @@ def main() -> int:
     print(like_for_like.to_string())
     print(uni.head(10)[["feature", "gini", "missing_share"]].to_string(index=False))
 
-    return report(art.metrics_file("feature_signal"), {
-        "report_written": all((out / f).exists() for f in
-                              ["univariate_gini_all.csv", "gini_by_aggregate.csv",
-                               "best_aggregate_per_source.csv"]),
+    return report(art.metrics_file(A.FEATURE_SIGNAL), {
+        "report_written": all(p.exists() for p in written),
         "n_statements_gini_negative": n_stat < 0,
     }, {
         "train_customers": int(d.rows(*TRAIN).sum()), "features_scored": len(uni),
