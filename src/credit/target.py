@@ -12,14 +12,14 @@ in the statements table.
 import sys
 
 from src.common.config import load_config
-from src.common.io import duck, resolve, write_metrics
+from src.common.io import duck, parquet, report, resolve
 
 
 def main() -> int:
     cfg = load_config("credit")
     c = cfg["credit"]
     raw, out = resolve(c["raw_labels"]), resolve(c["labels"])
-    stmts = f"read_parquet('{resolve(c['statements']).as_posix()}')"
+    stmts = parquet(c["statements"])
     idc = c["id_col"]
 
     con = duck(cfg)
@@ -31,7 +31,7 @@ def main() -> int:
             ORDER BY {idc}
         ) TO '{out.as_posix()}' (FORMAT parquet)
     """)
-    labels = f"read_parquet('{out.as_posix()}')"
+    labels = parquet(out)
 
     n, n_unique, bad_values, rate = con.execute(f"""
         SELECT count(*), count(DISTINCT {idc}),
@@ -47,31 +47,22 @@ def main() -> int:
     """).fetchone()
 
     lo, hi = c["default_rate_range"]
-    checks = {
+    print(f"customers={n:,} default_rate={rate:.4f} defaults={round(rate * n):,} "
+          f"labels_without_statements={only_labels} statements_without_label={only_stmts}")
+
+    return report(f"{c['results']}/target.json", {
         "expected_customer_count": n == c["expected_customers"],
         "one_row_per_customer": n_unique == n,
         "target_is_binary": bad_values == 0,
         "default_rate_in_range": lo <= rate <= hi,
         "labels_match_statements": only_labels == 0 and only_stmts == 0,
-    }
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
-    print(f"customers={n:,} default_rate={rate:.4f} defaults={round(rate * n):,} "
-          f"labels_without_statements={only_labels} statements_without_label={only_stmts}")
-
-    write_metrics(
-        {
-            "all_pass": all(checks.values()),
-            "checks": checks,
-            "customers": n,
-            "defaults": round(rate * n),
-            "default_rate": rate,
-            "labels_without_statements": only_labels,
-            "statements_without_label": only_stmts,
-        },
-        "results/credit/target.json",
-    )
-    return 0 if all(checks.values()) else 1
+    }, {
+        "customers": n,
+        "defaults": round(rate * n),
+        "default_rate": rate,
+        "labels_without_statements": only_labels,
+        "statements_without_label": only_stmts,
+    })
 
 
 if __name__ == "__main__":

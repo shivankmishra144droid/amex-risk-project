@@ -1,21 +1,36 @@
-"""Step 2.4: fixed customer-level train/holdout split for every credit model.
+"""Step 2.4: fixed customer-level roles for every credit model.
 
 Run: uv run python -m src.credit.split   (after src.credit.target)
 
-The split is saved once and reused, so the scorecard, GBM and MLP are all
-scored on exactly the same holdout customers. Pass bar: default rates of the
-two sides differ by < 0.005, no customer on both sides, holdout share within
-0.001 of the configured fraction, and a rerun reproduces the split exactly.
+Each customer gets one role, saved once and reused by every step:
+- 'holdout': stratified 20%, scored once per model at the very end;
+- 'val': a fixed 20% of the remaining (train) customers, for the Part 5 stability
+  check, Part 6 forward selection and Part 7 early stopping;
+- 'fit': the rest of train.
+Train = fit + val. Pass bar: train/holdout default rates differ by < 0.005, no
+customer on both sides, holdout share within 0.001 of the configured fraction,
+and a rerun reproduces the roles exactly.
 """
 
 import sys
 
+import numpy as np
 import pandas as pd
 
 from src.common.config import load_config
-from src.common.io import resolve, write_metrics
+from src.common.io import report, resolve
 from src.common.seed import set_seed
-from src.common.splits import stratified_entity_split
+from src.common.splits import random_fold, stratified_entity_split
+
+
+def assign_roles(labels: pd.DataFrame, c: dict, seed: int) -> pd.DataFrame:
+    labels = labels.sort_values(c["id_col"], ignore_index=True)
+    roles = stratified_entity_split(labels[c["id_col"]], labels["target"], c["holdout_frac"], seed)
+    train = np.flatnonzero(roles["split"].to_numpy() == "train")
+    val = train[random_fold(len(train), c["val_frac"], seed)]
+    roles.loc[train, "split"] = "fit"
+    roles.loc[val, "split"] = "val"
+    return roles
 
 
 def main() -> int:
@@ -25,41 +40,32 @@ def main() -> int:
     idc = c["id_col"]
 
     labels = pd.read_parquet(resolve(c["labels"]))
-    split = stratified_entity_split(labels[idc], labels["target"], c["holdout_frac"], seed)
-    rerun = stratified_entity_split(labels[idc], labels["target"], c["holdout_frac"], seed)
-    split.to_parquet(resolve(c["split"]), index=False)
+    roles = assign_roles(labels, c, seed)
+    roles.to_parquet(resolve(c["split"]), index=False)
 
-    df = labels.merge(split, on=idc, validate="one_to_one")
-    rates = df.groupby("split")["target"].mean()
-    counts = df["split"].value_counts()
+    df = labels.merge(roles, on=idc, validate="one_to_one")
+    df["side"] = np.where(df["split"] == "holdout", "holdout", "train")
+    rates = df.groupby("side")["target"].mean()
+    counts = df["side"].value_counts()
     holdout_share = counts["holdout"] / len(df)
-    overlap = len(set(df.loc[df.split == "train", idc]) & set(df.loc[df.split == "holdout", idc]))
+    overlap = len(set(df.loc[df.side == "train", idc]) & set(df.loc[df.side == "holdout", idc]))
+    n_val = int((df["split"] == "val").sum())
 
-    checks = {
+    print(f"train={counts['train']:,} (rate {rates['train']:.4f}; val {n_val:,})  "
+          f"holdout={counts['holdout']:,} (rate {rates['holdout']:.4f})  seed={seed}")
+    return report(f"{c['results']}/split.json", {
         "default_rate_gap_lt_0.005": abs(rates["train"] - rates["holdout"]) < 0.005,
         "no_customer_on_both_sides": overlap == 0,
         "holdout_share_ok": abs(holdout_share - c["holdout_frac"]) < 0.001,
-        "reproducible": split.equals(rerun),
-    }
-    checks = {k: bool(v) for k, v in checks.items()}  # numpy bools aren't JSON-serialisable
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
-    print(f"train={counts['train']:,} (rate {rates['train']:.4f})  "
-          f"holdout={counts['holdout']:,} (rate {rates['holdout']:.4f})  seed={seed}")
-
-    write_metrics(
-        {
-            "all_pass": all(checks.values()),
-            "checks": checks,
-            "seed": seed,
-            "train_customers": int(counts["train"]),
-            "holdout_customers": int(counts["holdout"]),
-            "train_default_rate": rates["train"],
-            "holdout_default_rate": rates["holdout"],
-        },
-        "results/credit/split.json",
-    )
-    return 0 if all(checks.values()) else 1
+        "reproducible": roles.equals(assign_roles(labels, c, seed)),
+    }, {
+        "seed": seed,
+        "train_customers": int(counts["train"]),
+        "holdout_customers": int(counts["holdout"]),
+        "val_customers": n_val,
+        "train_default_rate": rates["train"],
+        "holdout_default_rate": rates["holdout"],
+    })
 
 
 if __name__ == "__main__":

@@ -14,19 +14,16 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 from src.common.config import load_config
-from src.common.io import duck, resolve, write_metrics
-from src.common.metrics import gini
+from src.common.io import duck, parquet, report, resolve
+from src.common.metrics import univariate_gini
+from src.credit.schema import FeatureSchema
 
-OUT = "results/credit/eda"
-GROUPS = {"D": "Delinquency", "S": "Spend", "P": "Payment", "B": "Balance", "R": "Risk"}
-
-
-def feature_group(col: str) -> str:
-    return GROUPS.get(col.split("_")[0], "Other")
+EXPECTED = ["missingness.csv", "statements_per_customer.csv", "feature_groups.csv",
+            "univariate_gini_last_statement.csv", "missingness.png",
+            "statements_per_customer.png", "univariate_gini_top20.png"]
 
 
 def missingness(con, stmts: str, features: list[str]) -> pd.DataFrame:
@@ -34,7 +31,7 @@ def missingness(con, stmts: str, features: list[str]) -> pd.DataFrame:
     exprs = ", ".join(f'1 - count("{f}") / count(*) AS "{f}"' for f in features)
     row = con.execute(f"SELECT {exprs} FROM {stmts}").fetchdf().iloc[0]
     df = row.rename("missing_share").rename_axis("feature").reset_index()
-    df["group"] = df["feature"].map(feature_group)
+    df["group"] = df["feature"].map(FeatureSchema.group)
     return df.sort_values("missing_share", ascending=False, ignore_index=True)
 
 
@@ -46,38 +43,15 @@ def last_statement_train(con, stmts: str, labels: str, split: str, idc: str, dat
               (PARTITION BY {idc} ORDER BY {datec} DESC) = 1) s
         JOIN {labels} l USING ({idc})
         JOIN {split} sp USING ({idc})
-        WHERE sp.split = 'train'
+        WHERE sp.split <> 'holdout'
     """).fetchdf()
 
 
-def univariate_gini(last: pd.DataFrame, features: list[str]) -> pd.DataFrame:
-    """Gini of each numeric feature on its own (non-null rows only), sign kept.
-
-    Negative means higher values go with *lower* default risk. The ranking uses |Gini|.
-    """
-    y = last["target"].to_numpy()
-    rows = []
-    for f in features:
-        x = last[f].to_numpy(dtype=float)
-        m = ~np.isnan(x)
-        if m.sum() < 1000 or len(np.unique(y[m])) < 2 or np.nanstd(x) == 0:
-            g = np.nan
-        else:
-            g = gini(y[m], x[m])
-        rows.append((f, feature_group(f), g, 1 - m.mean()))
-    df = pd.DataFrame(rows, columns=["feature", "group", "gini", "missing_share_last"])
-    df["abs_gini"] = df["gini"].abs()
-    return df.sort_values("abs_gini", ascending=False, ignore_index=True)
-
-
-def run() -> dict:
-    cfg = load_config("credit")
+def run(cfg: dict) -> dict:
     c = cfg["credit"]
     idc, datec = c["id_col"], c["date_col"]
-    stmts = f"read_parquet('{resolve(c['statements']).as_posix()}')"
-    labels = f"read_parquet('{resolve(c['labels']).as_posix()}')"
-    split = f"read_parquet('{resolve(c['split']).as_posix()}')"
-    out = resolve(OUT)
+    stmts, labels, split = parquet(c["statements"]), parquet(c["labels"]), parquet(c["split"])
+    out = resolve(f"{c['results']}/eda")
     out.mkdir(parents=True, exist_ok=True)
     con = duck(cfg)
 
@@ -96,7 +70,7 @@ def run() -> dict:
     # 2. Statements per customer (all customers), and default rate by count (train only).
     per_cust = con.execute(f"""
         SELECT n_statements, count(*) AS customers,
-               avg(target) FILTER (WHERE split = 'train') AS train_default_rate
+               avg(target) FILTER (WHERE split <> 'holdout') AS train_default_rate
         FROM (SELECT {idc}, count(*) AS n_statements FROM {stmts} GROUP BY {idc})
         JOIN {labels} USING ({idc}) JOIN {split} USING ({idc})
         GROUP BY n_statements ORDER BY n_statements
@@ -105,7 +79,8 @@ def run() -> dict:
 
     # 3. Univariate predictive power on each train customer's last statement.
     last = last_statement_train(con, stmts, labels, split, idc, datec)
-    uni = univariate_gini(last, numeric)
+    uni = univariate_gini(((f, last[f]) for f in numeric), last["target"])
+    uni["group"] = uni["feature"].map(FeatureSchema.group)
     uni.to_csv(out / "univariate_gini_last_statement.csv", index=False)
     group_power = (uni.groupby("group")["abs_gini"]
                    .agg(features="count", median_abs_gini="median", max_abs_gini="max")
@@ -161,19 +136,16 @@ def run() -> dict:
 
 
 def main() -> int:
-    summary = run()
-    expected = ["missingness.csv", "statements_per_customer.csv", "feature_groups.csv",
-                "univariate_gini_last_statement.csv", "missingness.png",
-                "statements_per_customer.png", "univariate_gini_top20.png"]
-    checks = {"outputs_written": all((resolve(OUT) / f).exists() for f in expected)}
-    print(f"{'PASS' if checks['outputs_written'] else 'FAIL'}  outputs_written")
+    cfg = load_config("credit")
+    c = cfg["credit"]
+    summary = run(cfg)
     for k in ("customers", "features", "features_over_50pct_missing",
               "share_with_13_statements", "features_abs_gini_over_0.5"):
         print(f"{k} = {summary[k]}")
     print("top5:", summary["top5_univariate"])
-    write_metrics({"all_pass": all(checks.values()), "checks": checks, **summary},
-                  "results/credit/eda.json")
-    return 0 if all(checks.values()) else 1
+    out = resolve(f"{c['results']}/eda")
+    return report(f"{c['results']}/eda.json",
+                  {"outputs_written": all((out / f).exists() for f in EXPECTED)}, summary)
 
 
 if __name__ == "__main__":

@@ -25,8 +25,9 @@ import numpy as np
 import pandas as pd
 
 from src.common.config import load_config
-from src.common.io import duck, resolve, write_metrics
+from src.common.io import duck, parquet, report, resolve
 from src.common.seed import set_seed
+from src.credit.schema import COUNT_FEATURE, FeatureSchema
 
 NUMERIC_SQL = {
     "last": "arg_max_null({f}, {d})",
@@ -38,35 +39,35 @@ NUMERIC_SQL = {
 }
 
 
-def column_plan(con, stmts: str, c: dict) -> tuple[list[str], list[str]]:
-    cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {stmts}").fetchall()]
+def column_plan(con, c: dict) -> tuple[list[str], list[str]]:
+    """(numeric, categorical) source columns of the statements table."""
+    s = FeatureSchema(c)
+    cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {parquet(c['statements'])}").fetchall()]
     feats = [x for x in cols if x not in (c["id_col"], c["date_col"])]
-    cats = [x for x in feats if x in c["categorical_cols"]]
-    nums = [x for x in feats if x not in c["categorical_cols"]]
-    return nums, cats
+    return [x for x in feats if x not in s.categorical], [x for x in feats if x in s.categorical]
 
 
 def select_sql(nums: list[str], cats: list[str], c: dict) -> str:
-    d = c["date_col"]
-    exprs = [f"{c['id_col']}", "CAST(count(*) AS SMALLINT) AS n_statements"]
+    s, d = FeatureSchema(c), c["date_col"]
+    exprs = [f"{c['id_col']}", f"CAST(count(*) AS SMALLINT) AS {COUNT_FEATURE}"]
     for f in nums:
-        for agg in c["numeric_aggs"]:
-            exprs.append(f'CAST({NUMERIC_SQL[agg].format(f=f, d=d)} AS FLOAT) AS "{f}_{agg}"')
+        for agg in s.aggs(f):
+            exprs.append(f'CAST({NUMERIC_SQL[agg].format(f=f, d=d)} AS FLOAT) AS "{s.name(f, agg)}"')
     for f in cats:
-        exprs.append(f'arg_max_null({f}, {d}) AS "{f}_last"')
-        exprs.append(f'CAST(count(DISTINCT {f}) AS SMALLINT) AS "{f}_nunique"')
+        exprs.append(f'arg_max_null({f}, {d}) AS "{s.name(f, "last")}"')
+        exprs.append(f'CAST(count(DISTINCT {f}) AS SMALLINT) AS "{s.name(f, "nunique")}"')
     return ",\n    ".join(exprs)
 
 
 def build(con, cfg: dict) -> tuple[list[str], list[str]]:
     c = cfg["credit"]
-    stmts = f"read_parquet('{resolve(c['statements']).as_posix()}')"
+    stmts = parquet(c["statements"])
     out = resolve(c["features"])
     parts = out.with_name(out.stem + "_parts")
     shutil.rmtree(parts, ignore_errors=True)
     parts.mkdir(parents=True)
 
-    nums, cats = column_plan(con, stmts, c)
+    nums, cats = column_plan(con, c)
     sel = select_sql(nums, cats, c)
     k = c["feature_chunks"]
     for i in range(k):
@@ -81,7 +82,7 @@ def build(con, cfg: dict) -> tuple[list[str], list[str]]:
         """)
         print(f"chunk {i + 1}/{k} in {time.time() - t0:.0f}s")
     con.execute(f"""
-        COPY (SELECT * FROM read_parquet('{parts.as_posix()}/*.parquet') ORDER BY {c['id_col']})
+        COPY (SELECT * FROM {parquet(parts / '*.parquet')} ORDER BY {c['id_col']})
         TO '{out.as_posix()}' (FORMAT parquet, COMPRESSION zstd)
     """)
     shutil.rmtree(parts)
@@ -92,8 +93,7 @@ def check_shape(con, cfg: dict, nums: list[str], cats: list[str]) -> dict:
     """4.1: one row per labelled customer, expected columns, no all-null or inf columns."""
     c = cfg["credit"]
     idc = c["id_col"]
-    feats = f"read_parquet('{resolve(c['features']).as_posix()}')"
-    labels = f"read_parquet('{resolve(c['labels']).as_posix()}')"
+    feats, labels = parquet(c["features"]), parquet(c["labels"])
 
     n, n_unique = con.execute(f"SELECT count(*), count(DISTINCT {idc}) FROM {feats}").fetchone()
     only_f, only_l = con.execute(f"""
@@ -103,7 +103,8 @@ def check_shape(con, cfg: dict, nums: list[str], cats: list[str]) -> dict:
     schema = con.execute(f"DESCRIBE SELECT * FROM {feats}").fetchall()
     cols = [r[0] for r in schema]
     float_cols = [r[0] for r in schema if r[1] == "FLOAT"]
-    expected_cols = 2 + len(nums) * len(c["numeric_aggs"]) + 2 * len(cats)
+    s = FeatureSchema(c)
+    expected_cols = 2 + sum(len(s.aggs(x)) for x in nums + cats)
 
     count_exprs = ", ".join('count("' + x + '")' for x in cols)
     non_null = con.execute(f"SELECT {count_exprs} FROM {feats}").fetchone()
@@ -130,8 +131,8 @@ def check_recompute(con, cfg: dict, nums: list[str], cats: list[str], seed: int)
     """4.2: recompute every feature in pandas for a random customer sample and compare."""
     c = cfg["credit"]
     idc, d = c["id_col"], c["date_col"]
-    stmts = f"read_parquet('{resolve(c['statements']).as_posix()}')"
-    feats = f"read_parquet('{resolve(c['features']).as_posix()}')"
+    stmts, feats = parquet(c["statements"]), parquet(c["features"])
+    name = FeatureSchema.name
     labels = pd.read_parquet(resolve(c["labels"]), columns=[idc])
     ids = labels[idc].sample(c["feature_check_sample"], random_state=seed).tolist()
     con.register("sample_ids", pd.DataFrame({idc: ids}))
@@ -142,17 +143,17 @@ def check_recompute(con, cfg: dict, nums: list[str], cats: list[str], seed: int)
     g = raw.groupby(idc, sort=True)
     first, last = g.head(1).set_index(idc), g.tail(1).set_index(idc)  # keep NaNs, unlike .last()
 
-    ref = {"n_statements": g.size()}
+    ref = {COUNT_FEATURE: g.size()}
     for f in nums:
-        ref[f"{f}_last"] = last[f]
-        ref[f"{f}_mean"] = g[f].mean()
-        ref[f"{f}_min"] = g[f].min()
-        ref[f"{f}_max"] = g[f].max()
-        ref[f"{f}_std"] = g[f].std(ddof=1)
-        ref[f"{f}_delta"] = last[f] - first[f]
+        ref[name(f, "last")] = last[f]
+        ref[name(f, "mean")] = g[f].mean()
+        ref[name(f, "min")] = g[f].min()
+        ref[name(f, "max")] = g[f].max()
+        ref[name(f, "std")] = g[f].std(ddof=1)
+        ref[name(f, "delta")] = last[f] - first[f]
     for f in cats:
-        ref[f"{f}_last"] = last[f]
-        ref[f"{f}_nunique"] = g[f].nunique()
+        ref[name(f, "last")] = last[f]
+        ref[name(f, "nunique")] = g[f].nunique()
     ref = pd.DataFrame(ref).loc[sorted(ids)]
     ours = ours.set_index(idc).loc[ref.index, ref.columns]
 
@@ -187,8 +188,7 @@ def main() -> int:
 
     t0 = time.time()
     if args.skip_build:
-        c = cfg["credit"]
-        nums, cats = column_plan(con, f"read_parquet('{resolve(c['statements']).as_posix()}')", c)
+        nums, cats = column_plan(con, cfg["credit"])
     else:
         nums, cats = build(con, cfg)
     build_s = time.time() - t0
@@ -196,8 +196,6 @@ def main() -> int:
     recompute = check_recompute(con, cfg, nums, cats, seed)
     checks = {**shape.pop("checks"), **recompute.pop("checks")}
 
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
     built = "" if args.skip_build else f" built in {build_s:.0f}s"
     print(f"rows={shape['rows']:,} columns={shape['columns']} (expected {shape['expected_columns']}) "
           f"size={shape['parquet_gb']:.2f} GB{built}")
@@ -206,9 +204,7 @@ def main() -> int:
           f"customers, mismatches: {recompute['mismatched_columns']}")
 
     timing = {} if args.skip_build else {"build_seconds": round(build_s)}
-    write_metrics({"all_pass": all(checks.values()), "checks": checks, **timing,
-                   **shape, **recompute}, "results/credit/features.json")
-    return 0 if all(checks.values()) else 1
+    return report(f"{cfg['credit']['results']}/features.json", checks, {**timing, **shape, **recompute})
 
 
 if __name__ == "__main__":

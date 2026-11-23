@@ -4,13 +4,40 @@ All functions take `y_true` (0/1, 1 = default/fraud) and `y_score` (higher =
 riskier) as array-likes.
 """
 
+from collections.abc import Iterable
+
 import numpy as np
+import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score, roc_curve
 
 
 def gini(y_true, y_score) -> float:
     """Gini = 2*AUC - 1. 1 = perfect ranking, 0 = random, -1 = inverted."""
     return 2.0 * roc_auc_score(y_true, y_score) - 1.0
+
+
+def univariate_gini(columns: Iterable[tuple[str, np.ndarray]], y_true,
+                    min_rows: int = 1000) -> pd.DataFrame:
+    """Gini of each (name, values) column on its own, scored on its non-null rows; sign kept.
+
+    Negative = higher values go with LOWER risk. Columns: feature, gini, missing_share,
+    abs_gini. NaN Gini when there are fewer than `min_rows` non-null rows, one class
+    only, or no variation. Sorted by abs_gini, descending. Takes columns lazily, so
+    callers can stream them one at a time.
+    """
+    y = np.asarray(y_true)
+    rows = []
+    for f, values in columns:
+        x = np.asarray(values, dtype=float)
+        m = ~np.isnan(x)
+        if m.sum() < min_rows or len(np.unique(y[m])) < 2 or np.nanstd(x) == 0:
+            g = np.nan
+        else:
+            g = gini(y[m], x[m])
+        rows.append((f, g, 1 - m.mean()))
+    out = pd.DataFrame(rows, columns=["feature", "gini", "missing_share"])
+    out["abs_gini"] = out["gini"].abs()
+    return out.sort_values("abs_gini", ascending=False, ignore_index=True)
 
 
 def ks(y_true, y_score) -> float:

@@ -16,8 +16,3 @@ def load_config(name: str = "base") -> dict:
         with open(CONFIG_DIR / f"{name}.yaml") as f:
             cfg.update(yaml.safe_load(f) or {})
     return cfg
-
-
-def path(key: str) -> Path:
-    """Absolute path for a key under `paths:` in base.yaml."""
-    return ROOT / load_config()["paths"][key]

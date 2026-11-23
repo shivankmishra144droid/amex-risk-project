@@ -3,23 +3,30 @@ credit:
   raw_labels: data/raw/amex/train_labels.csv
   statements: data/processed/credit_statements.parquet   # one row per customer per statement
   labels: data/processed/credit_labels.parquet           # one row per customer: customer_ID, target
-  split: data/processed/credit_split.parquet             # one row per customer: customer_ID, split
+  split: data/processed/credit_split.parquet             # one row per customer: customer_ID, split (fit / val / holdout)
   features: data/processed/credit_features.parquet       # one row per customer: aggregated history
+  scorecard_scores: data/processed/credit_scorecard_scores.parquet
+  gbm_model: data/processed/credit_gbm.txt
+  gbm_scores: data/processed/credit_gbm_scores.parquet
+  results: results/credit                                # step metrics JSON + tables
 
   # Categorical columns (Kaggle data description). Numeric-coded ones stay float;
   # they get last + nunique only, since a mean of category codes is meaningless.
   categorical_cols: [B_30, B_38, D_114, D_116, D_117, D_120, D_126, D_63, D_64, D_66, D_68]
+  # The categoricals stored as text in the raw CSV; every other column is read as float32.
+  string_cols: [D_63, D_64]
   # Per-customer aggregates of every numeric column. delta = last - first statement.
   numeric_aggs: [last, mean, min, max, std, delta]
-  feature_chunks: 32           # customers processed in hash buckets to cap aggregation memory
-  feature_check_sample: 1000   # customers recomputed independently in pandas (step 4.2)
-
-  # Non-float columns in the raw CSV; every other feature is read as float32.
-  string_cols: [D_63, D_64]
   date_col: S_2
   id_col: customer_ID
 
   holdout_frac: 0.2
+  # Share of TRAIN customers held out as the fixed validation fold (role 'val'):
+  # Part 5 stability check, Part 6 forward selection, Part 7 early stopping.
+  val_frac: 0.2
+
+  feature_chunks: 32           # customers processed in hash buckets to cap aggregation memory
+  feature_check_sample: 1000   # customers recomputed independently in pandas (step 4.2)
 
   # Expected shape of the Amex training data (Kaggle data description).
   expected_customers: 458913
@@ -27,21 +34,17 @@ credit:
 
 woe:
   binnings_dir: data/processed/woe_binnings   # fitted OptimalBinning objects (gitignored)
-  out_dir: results/credit/woe
   # Monotonic WoE (direction picked per feature): scorecard convention, keeps reason
   # codes interpretable in Part 9 at a small IV cost.
   monotonic_trend: auto_asc_desc
   min_bin_size: 0.05
   max_fail_share: 0.01        # 5.1: at most 1% of features may fail to bin
   recompute_features: 20      # 5.2: features whose IV/WoE are recomputed in pandas
-  stable_iv_threshold: 0.5    # 5.3: features above this IV get a within-train stability check
-  stability_fold: 0.2         # 5.3: share of TRAIN customers held back for the check
+  # 5.2 always includes the smoke-test features that exposed known traps
+  # (heavy missing, best feature, text categorical, numeric-coded categorical).
+  known_traps: [D_77_last, P_2_last, D_63_last, B_30_last]
+  stable_iv_threshold: 0.5    # 5.3: features above this IV get the fit-vs-val stability check
   stability_ratio: [0.8, 1.25]
   shortlist_min_iv: 0.1       # 5.4
   shortlist_max_corr: 0.8     # 5.4: max pairwise |corr| between shortlisted WoE columns
   corr_sample: 100000         # 5.4: train customers used for the correlation filter
-
-duckdb:
-  memory_limit: 8GB
-  threads: 4                   # each thread keeps its own aggregation state; 12 ran out of memory in Part 4
-  temp_dir: data/tmp

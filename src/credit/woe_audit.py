@@ -25,18 +25,23 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from src.common.config import load_config
-from src.common.io import resolve, write_metrics
+from src.common.io import report, resolve
+from src.credit.schema import FeatureSchema
+
+MOSTLY_MISSING = 0.95  # raw columns this empty: their aggregates' IV rests on few customers
 
 
 def main() -> int:
     cfg = load_config("credit")
-    w = cfg["woe"]
-    out = resolve(w["out_dir"])
+    c, w = cfg["credit"], cfg["woe"]
+    res = resolve(c["results"])
+    out = res / "woe"
     iv = pd.read_csv(out / "iv.csv")
     stab = pd.read_csv(out / "stability.csv")
     bins = pd.read_csv(out / "bin_tables.csv")
     sl = pd.read_csv(out / "shortlist.csv")
-    uni = pd.read_csv(resolve("results/credit/features/univariate_gini_all.csv"))
+    uni = pd.read_csv(res / "features" / "univariate_gini_all.csv")
+    raw_missing = pd.read_csv(res / "eda" / "missingness.csv").set_index("feature")["missing_share"]
     n_train = int(bins.loc[bins.feature == iv.feature.iloc[0], "Count"].sum())
 
     # A1: monotonic WoE across regular bins (excluding Special / Missing).
@@ -74,10 +79,13 @@ def main() -> int:
     disagree.to_csv(out / "audit_rank_disagreements.csv", index=False)
     tiny_extreme.to_csv(out / "audit_tiny_missing_bins.csv", index=False)
 
+    # Aggregates of mostly-empty raw columns (B_42 and the like): high single-feature
+    # numbers there rest on very few customers.
+    sources = iv.feature.map(lambda f: FeatureSchema.parse(f)[0])
+    empty = sources.map(raw_missing).fillna(0) > MOSTLY_MISSING
+    mostly_missing = iv[empty][["feature", "iv", "missing_iv_share", "max_bin_iv_share", "n_bins"]]
+
     sl_tiny = sorted(set(sl.feature) & set(tiny_extreme.feature))
-    checks = {"A1_woe_monotonic": not non_mono, "A2_iv_gini_rank_agree": rho >= 0.9}
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
     print(f"non-monotonic numerical features: {non_mono[:20]}")
     print(f"Spearman(IV, |Gini|) = {rho:.4f} over {len(both)} features")
     print(f"IV > {w['stable_iv_threshold']}: {len(flagged)} features; unstable {int((flagged.stable == False).sum())}; "
@@ -87,11 +95,11 @@ def main() -> int:
     print(f"tiny (<500) Missing bins with |WoE| > 1: {len(tiny_extreme)}; in shortlist: {sl_tiny}")
     print("largest IV-vs-Gini rank disagreements (top-200 of either):")
     print(disagree[["feature", "iv", "abs_gini", "iv_rank", "gini_rank"]].to_string(index=False))
-    b42 = iv[iv.feature.str.startswith("B_42_")][["feature", "iv", "missing_iv_share", "max_bin_iv_share", "n_bins"]]
-    print("B_42 family (99% missing raw):"); print(b42.to_string(index=False))
+    print(f"aggregates of raw columns > {MOSTLY_MISSING:.0%} missing: {len(mostly_missing)}, "
+          f"max IV {mostly_missing.iv.max():.3f}")
 
-    write_metrics({
-        "all_pass": all(checks.values()), "checks": checks,
+    return report(f"{c['results']}/woe_audit.json",
+                  {"A1_woe_monotonic": not non_mono, "A2_iv_gini_rank_agree": rho >= 0.9}, {
         "non_monotonic": non_mono, "spearman_iv_gini": rho,
         "flagged_iv_gt_0.5": int(len(flagged)),
         "flagged_unstable": flagged.loc[flagged.stable == False, "feature"].tolist(),
@@ -100,9 +108,8 @@ def main() -> int:
         "tiny_extreme_missing_bins": int(len(tiny_extreme)),
         "tiny_extreme_missing_in_shortlist": sl_tiny,
         "rank_disagreements": disagree[["feature", "iv", "abs_gini", "iv_rank", "gini_rank"]].to_dict("records"),
-        "b42_family": b42.to_dict("records"),
-    }, "results/credit/woe_audit.json")
-    return 0 if all(checks.values()) else 1
+        "mostly_missing_aggregates": mostly_missing.to_dict("records"),
+    })
 
 
 if __name__ == "__main__":

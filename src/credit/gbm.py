@@ -14,8 +14,8 @@ Design (fixed before the run; hyperparameters NOT tuned against anything):
   numeric; trees split them fine. No class weighting: calibration is Part 8's job.
 - Memory: columns are read one at a time into preallocated float32 arrays.
 
-Pass bars: holdout Gini > 0.900 and holdout Amex metric > 0.745 (beat scorecard
-run 2 on the same holdout); holdout Amex metric >= 0.77 (plan target);
+Pass bars: holdout Gini and Amex metric above scorecard run 2's (0.900 / 0.745, read
+from scorecard.json: beat the baseline on the same holdout); holdout Amex metric >= 0.77 (plan target);
 |val Gini - holdout Gini| < 0.01; holdout AUC < 0.99 (leakage sanity).
 """
 
@@ -26,18 +26,15 @@ import time
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 
 from src.common.config import load_config
-from src.common.io import resolve, write_metrics
+from src.common.io import read_metrics, report, resolve
 from src.common.metrics import amex_metric, gini, ks
 from src.common.seed import set_seed
+from src.credit.data import TRAIN, CreditData
 
-OUT = "results/credit/gbm"
-MODEL = "data/processed/credit_gbm.txt"
-SCORES = "data/processed/credit_gbm_scores.parquet"
-SCORECARD_HOLDOUT = {"gini": 0.9002, "amex": 0.7451}  # Part 6 run 2
 PLAN_AMEX = 0.77
+ROLES = ("fit", "val", "holdout")
 
 PARAMS = {
     "objective": "binary", "metric": "auc", "learning_rate": 0.05,
@@ -49,50 +46,40 @@ NUM_ROUNDS = 5000
 EARLY_STOP = 100
 
 
-def load_arrays(c: dict, w: dict, seed: int):
-    """Fill fit / val / holdout float32 matrices one feature column at a time."""
-    idc = c["id_col"]
-    pf = pq.ParquetFile(resolve(c["features"]))
-    ids = pf.read(columns=[idc]).column(0).to_pandas()
-    split = pd.read_parquet(resolve(c["split"])).set_index(idc)["split"].loc[ids].to_numpy()
-    y = pd.read_parquet(resolve(c["labels"])).set_index(idc)["target"].loc[ids].to_numpy().astype(int)
-
-    train_idx = np.flatnonzero(split == "train")
-    ho_idx = np.flatnonzero(split == "holdout")
-    val_mask = np.random.default_rng(seed).random(len(train_idx)) < w["stability_fold"]
-    fit_idx, val_idx = train_idx[~val_mask], train_idx[val_mask]
-    assert not set(ho_idx) & (set(fit_idx) | set(val_idx)), "holdout row in fit/val"
-
-    names = [n for n in pf.schema_arrow.names if n != idc]
-    text = {f"{x}_last" for x in c["string_cols"]}
-    X = {k: np.empty((len(ix), len(names)), dtype=np.float32)
-         for k, ix in (("fit", fit_idx), ("val", val_idx), ("holdout", ho_idx))}
+def load_arrays(d: CreditData) -> tuple[dict, dict]:
+    """Fill fit / val / holdout float32 matrices one feature column at a time.
+    Text categories become integer codes from a train-only mapping."""
+    rows = {r: d.rows(r) for r in ROLES}
+    train = d.rows(*TRAIN)
+    X = {r: np.empty((int(m.sum()), len(d.names)), dtype=np.float32) for r, m in rows.items()}
     mappings = {}
     t0 = time.time()
-    for j, f in enumerate(names):
-        col = pf.read(columns=[f]).column(0).to_pandas()
-        if f in text:
-            levels = sorted(col.iloc[train_idx].dropna().unique())
+    for j, f in enumerate(d.names):
+        x = d.column(f)
+        if d.schema.kind(f) == "text":
+            levels = sorted({v for v in x[train] if not pd.isna(v)})
             mappings[f] = {lvl: i for i, lvl in enumerate(levels)}
-            v = col.map(mappings[f]).to_numpy(dtype=np.float32)  # unseen / missing -> NaN
-        else:
-            v = col.to_numpy(dtype=np.float32)
-        X["fit"][:, j], X["val"][:, j], X["holdout"][:, j] = v[fit_idx], v[val_idx], v[ho_idx]
+            x = pd.Series(x).map(mappings[f]).to_numpy(dtype=np.float32)  # unseen / missing -> NaN
+        for r, m in rows.items():
+            X[r][:, j] = x[m]
         if (j + 1) % 200 == 0:
-            print(f"  loaded {j + 1}/{len(names)} columns ({time.time() - t0:.0f}s)", flush=True)
-    idx = {"fit": fit_idx, "val": val_idx, "holdout": ho_idx}
-    return X, y, ids, idx, names, mappings
+            print(f"  loaded {j + 1}/{len(d.names)} columns ({time.time() - t0:.0f}s)", flush=True)
+    return X, mappings
 
 
 def main() -> int:
     cfg = load_config("credit")
-    c, w = cfg["credit"], cfg["woe"]
+    c = cfg["credit"]
     seed = set_seed()
-    X, y, ids, idx, names, mappings = load_arrays(c, w, seed)
-    y_fit, y_val, y_ho = y[idx["fit"]], y[idx["val"]], y[idx["holdout"]]
-    print(f"fit {len(y_fit):,} / val {len(y_val):,} / holdout {len(y_ho):,}; {len(names)} features")
+    baseline = read_metrics(f"{c['results']}/scorecard.json")
+    base = {"gini": baseline["holdout_gini"], "amex": baseline["holdout_amex_metric"]}
 
-    dfit = lgb.Dataset(X["fit"], y_fit, feature_name=names, free_raw_data=True).construct()
+    d = CreditData(cfg)
+    X, mappings = load_arrays(d)
+    y_fit, y_val, y_ho = d.y("fit"), d.y("val"), d.y("holdout")
+    print(f"fit {len(y_fit):,} / val {len(y_val):,} / holdout {len(y_ho):,}; {len(d.names)} features")
+
+    dfit = lgb.Dataset(X["fit"], y_fit, feature_name=d.names, free_raw_data=True).construct()
     dval = lgb.Dataset(X["val"], y_val, reference=dfit).construct()
     del X["fit"]; gc.collect()
 
@@ -100,7 +87,7 @@ def main() -> int:
     booster = lgb.train({**PARAMS, "seed": seed}, dfit, NUM_ROUNDS, valid_sets=[dval], valid_names=["val"],
                         callbacks=[lgb.early_stopping(EARLY_STOP, verbose=False), lgb.log_evaluation(100)])
     train_s = time.time() - t0
-    booster.save_model(str(resolve(MODEL)), num_iteration=booster.best_iteration)
+    booster.save_model(str(resolve(c["gbm_model"])), num_iteration=booster.best_iteration)
     print(f"best iteration {booster.best_iteration} in {train_s:.0f}s")
 
     p_val = booster.predict(X["val"], num_iteration=booster.best_iteration)
@@ -109,54 +96,43 @@ def main() -> int:
     amex_val, amex_ho = amex_metric(y_val, p_val), amex_metric(y_ho, p_ho)
     ks_ho = ks(y_ho, p_ho)
 
-    imp = pd.DataFrame({"feature": names,
+    imp = pd.DataFrame({"feature": d.names,
                         "gain": booster.feature_importance("gain", iteration=booster.best_iteration),
                         "splits": booster.feature_importance("split", iteration=booster.best_iteration)})
     imp = imp.sort_values("gain", ascending=False, ignore_index=True)
     imp["gain_share"] = imp.gain / imp.gain.sum()
 
-    checks = {
-        "holdout_gini_beats_scorecard": g_ho > SCORECARD_HOLDOUT["gini"],
-        "holdout_amex_beats_scorecard": amex_ho > SCORECARD_HOLDOUT["amex"],
+    out = resolve(f"{c['results']}/gbm")
+    out.mkdir(parents=True, exist_ok=True)
+    imp.head(30).to_csv(out / "top30_gain.csv", index=False)
+    score = np.full(len(d.ids), np.nan)  # fit-fold scores left out: in-sample GBM scores are overconfident
+    score[d.rows("val")], score[d.rows("holdout")] = p_val, p_ho
+    pd.DataFrame({c["id_col"]: d.ids, "role": d.role, "target": d.target, "score": score}).to_parquet(
+        resolve(c["gbm_scores"]), index=False)
+
+    print(f"best iter {booster.best_iteration}; val Gini {g_val:.4f}; holdout Gini {g_ho:.4f} "
+          f"(scorecard {base['gini']:.4f}); holdout KS {ks_ho:.4f}; "
+          f"holdout Amex {amex_ho:.4f} (val {amex_val:.4f}, scorecard {base['amex']:.4f})")
+    print(f"features used: {(imp.splits > 0).sum()} of {len(d.names)}")
+    print(imp.head(15)[["feature", "gain_share", "splits"]].to_string(index=False))
+    return report(f"{c['results']}/gbm.json", {
+        "holdout_gini_beats_scorecard": g_ho > base["gini"],
+        "holdout_amex_beats_scorecard": amex_ho > base["amex"],
         "holdout_amex_ge_0.77": amex_ho >= PLAN_AMEX,
         "val_holdout_gini_gap_lt_0.01": abs(g_val - g_ho) < 0.01,
         "holdout_auc_lt_0.99": (g_ho + 1) / 2 < 0.99,
-    }
-    # Metrics JSON first, so its commit stamp reflects the code, not this run's own outputs.
-    write_metrics({
-        "all_pass": all(checks.values()), "checks": checks, "holdout_look": 1,
+    }, {
+        "holdout_look": 1,
         "params": PARAMS, "best_iteration": booster.best_iteration, "train_seconds": round(train_s),
         "fit_customers": int(len(y_fit)), "val_customers": int(len(y_val)), "holdout_customers": int(len(y_ho)),
         "val_gini": g_val, "holdout_gini": g_ho, "val_holdout_gap": g_val - g_ho,
         "holdout_auc": (g_ho + 1) / 2, "holdout_ks": ks_ho,
         "val_amex_metric": amex_val, "holdout_amex_metric": amex_ho,
-        "vs_scorecard_run2": {"gini": g_ho - SCORECARD_HOLDOUT["gini"],
-                              "amex": amex_ho - SCORECARD_HOLDOUT["amex"]},
+        "vs_scorecard_run2": {"gini": g_ho - base["gini"], "amex": amex_ho - base["amex"]},
         "features_used": int((imp.splits > 0).sum()),
         "top10_gain": imp.head(10)[["feature", "gain_share"]].to_dict("records"),
         "text_category_levels": {k: list(v) for k, v in mappings.items()},
-    }, "results/credit/gbm.json")
-
-    out = resolve(OUT)
-    out.mkdir(parents=True, exist_ok=True)
-    imp.head(30).to_csv(out / "top30_gain.csv", index=False)
-    role = np.empty(len(y), dtype=object)
-    score = np.full(len(y), np.nan)
-    for k in ("val", "holdout"):
-        role[idx[k]] = k
-    score[idx["val"]], score[idx["holdout"]] = p_val, p_ho
-    role[idx["fit"]] = "fit"  # fit-fold scores left out: in-sample GBM scores are overconfident
-    pd.DataFrame({c["id_col"]: ids, "role": role, "target": y, "score": score}).to_parquet(
-        resolve(SCORES), index=False)
-
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
-    print(f"best iter {booster.best_iteration}; val Gini {g_val:.4f}; holdout Gini {g_ho:.4f} "
-          f"(scorecard {SCORECARD_HOLDOUT['gini']}); holdout KS {ks_ho:.4f}; "
-          f"holdout Amex {amex_ho:.4f} (val {amex_val:.4f}, scorecard {SCORECARD_HOLDOUT['amex']})")
-    print(f"features used: {(imp.splits > 0).sum()} of {len(names)}")
-    print(imp.head(15)[["feature", "gain_share", "splits"]].to_string(index=False))
-    return 0 if all(checks.values()) else 1
+    })
 
 
 if __name__ == "__main__":

@@ -1,0 +1,48 @@
+"""Credit feature naming and kinds, derived from config. The feature build names
+columns with it and every consumer parses them with it, so the convention lives
+in one place.
+
+Names are `{source}_{agg}` (e.g. P_2_last, D_63_nunique), plus `n_statements`.
+"""
+
+GROUPS = {"D": "Delinquency", "S": "Spend", "P": "Payment", "B": "Balance", "R": "Risk"}
+CATEGORICAL_AGGS = ["last", "nunique"]
+COUNT_FEATURE = "n_statements"
+
+
+class FeatureSchema:
+    def __init__(self, c: dict):
+        self.categorical = set(c["categorical_cols"])
+        self.text = set(c["string_cols"])
+        self.numeric_aggs = list(c["numeric_aggs"])
+
+    @staticmethod
+    def name(source: str, agg: str) -> str:
+        return f"{source}_{agg}"
+
+    @staticmethod
+    def parse(feature: str) -> tuple[str, str]:
+        """(source column, aggregate) of a feature name."""
+        if feature == COUNT_FEATURE:
+            return COUNT_FEATURE, "count"
+        source, agg = feature.rsplit("_", 1)
+        return source, agg
+
+    def aggs(self, source: str) -> list[str]:
+        return CATEGORICAL_AGGS if source in self.categorical else self.numeric_aggs
+
+    def kind(self, feature: str) -> str:
+        """'text' | 'categorical' | 'numeric'. Only a categorical's latest value is a
+        category; its nunique (and every other aggregate) is numeric."""
+        source, agg = self.parse(feature)
+        if agg != "last" or source not in self.categorical:
+            return "numeric"
+        return "text" if source in self.text else "categorical"
+
+    def is_numeric_source(self, feature: str) -> bool:
+        source, _ = self.parse(feature)
+        return source != COUNT_FEATURE and source not in self.categorical
+
+    @staticmethod
+    def group(feature: str) -> str:
+        return GROUPS.get(feature.split("_")[0], "Other")

@@ -13,7 +13,7 @@ import sys
 import time
 
 from src.common.config import load_config
-from src.common.io import duck, resolve, write_metrics
+from src.common.io import duck, parquet, report, resolve
 
 
 def count_data_lines(path, chunk=1 << 24) -> int:
@@ -58,7 +58,7 @@ def main() -> int:
     print(f"converted in {convert_s:.0f}s -> {out.name} ({out.stat().st_size / 1e9:.2f} GB)")
 
     csv_rows = count_data_lines(src)
-    pq = f"read_parquet('{out.as_posix()}')"
+    pq = parquet(out)
     pq_rows, n_customers, n_pairs = con.execute(f"""
         SELECT count(*), count(DISTINCT {c['id_col']}),
                count(DISTINCT ({c['id_col']}, {c['date_col']}))
@@ -72,35 +72,26 @@ def main() -> int:
     """).fetchone()
     dates = con.execute(f"SELECT min({c['date_col']}), max({c['date_col']}) FROM {pq}").fetchone()
 
-    checks = {
-        "rows_match_csv": pq_rows == csv_rows,
-        "one_row_per_customer_statement": n_pairs == pq_rows,
-        "all_columns_kept": n_cols == len(header),
-    }
-    for name, passed in checks.items():
-        print(f"{'PASS' if passed else 'FAIL'}  {name}")
     print(f"csv_rows={csv_rows:,} parquet_rows={pq_rows:,} customers={n_customers:,} "
           f"unique(customer,date)={n_pairs:,} columns={n_cols}")
     print(f"statements per customer min/median/max = {stmts}; dates {dates[0]} .. {dates[1]}")
 
-    write_metrics(
-        {
-            "all_pass": all(checks.values()),
-            "checks": checks,
-            "csv_rows": csv_rows,
-            "parquet_rows": pq_rows,
-            "customers": n_customers,
-            "unique_customer_statement": n_pairs,
-            "columns": n_cols,
-            "statements_per_customer": {"min": stmts[0], "median": stmts[1], "max": stmts[2]},
-            "date_range": [str(dates[0]), str(dates[1])],
-            "csv_gb": src.stat().st_size / 1e9,
-            "parquet_gb": out.stat().st_size / 1e9,
-            "convert_seconds": round(convert_s),
-        },
-        "results/credit/ingest.json",
-    )
-    return 0 if all(checks.values()) else 1
+    return report(f"{c['results']}/ingest.json", {
+        "rows_match_csv": pq_rows == csv_rows,
+        "one_row_per_customer_statement": n_pairs == pq_rows,
+        "all_columns_kept": n_cols == len(header),
+    }, {
+        "csv_rows": csv_rows,
+        "parquet_rows": pq_rows,
+        "customers": n_customers,
+        "unique_customer_statement": n_pairs,
+        "columns": n_cols,
+        "statements_per_customer": {"min": stmts[0], "median": stmts[1], "max": stmts[2]},
+        "date_range": [str(dates[0]), str(dates[1])],
+        "csv_gb": src.stat().st_size / 1e9,
+        "parquet_gb": out.stat().st_size / 1e9,
+        "convert_seconds": round(convert_s),
+    })
 
 
 if __name__ == "__main__":

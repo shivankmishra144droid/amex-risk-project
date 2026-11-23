@@ -1,7 +1,6 @@
 seed: 42
 
-paths:
-  raw_amex: data/raw/amex
-  raw_ieee: data/raw/ieee
-  processed: data/processed
-  results: results
+duckdb:
+  memory_limit: 8GB
+  threads: 4                   # each thread keeps its own aggregation state; 12 ran out of memory in Part 4
+  temp_dir: data/tmp
