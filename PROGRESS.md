@@ -28,10 +28,10 @@
 - **Part 7 (GBM challenger): done.** LightGBM, holdout Gini 0.924, Amex
   metric 0.793 (`make credit-gbm`). Model in `data/processed/credit_gbm.txt`;
   scores with fit/val/holdout roles in `credit_gbm_scores.parquet`.
-- **Note for Part 8:** the scorecard scores file only has train/holdout, and
-  the scorecard was fitted on all of train. Calibration needs out-of-sample
-  scores (the GBM's val fold is fine; the scorecard needs a fold-based refit
-  or out-of-fold scores).
+- **Note for Part 8:** both score files carry fit/val/holdout roles, but the
+  scorecard was fitted on all of train (fit + val), so its val scores are
+  in-sample. Calibration needs out-of-sample scores. The GBM's val fold is
+  fine; the scorecard needs out-of-fold scores or a fit-only refit.
 - **Scope:** fraud is lite (out-of-time split, velocity features, LightGBM,
   cost threshold). Isolation Forest, the autoencoder and embeddings are cut.
   The Keras credit MLP is undecided.
