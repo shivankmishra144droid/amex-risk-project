@@ -41,9 +41,9 @@ converge into a decision layer, and land in a SQL analytics layer.
                             │                          │
                     ┌───────▼───────┐         ┌───────▼───────┐
                     │Credit models  │         │Fraud models   │
-                    │ Scorecard,    │         │ GBM, Isolation│
-                    │ GBM, Keras,   │         │ Forest, Keras │
-                    │ SHAP          │         │ autoencoder   │
+                    │ Scorecard,    │         │ GBM (lite     │
+                    │ GBM, SHAP     │         │ scope, §4)    │
+                    │               │         │               │
                     └───────┬───────┘         └───────┬───────┘
                             │                          │
                     ┌───────▼──────────────────────────▼───────┐
@@ -86,7 +86,7 @@ amex-risk-project/
 ├── src/
 │   ├── common/               # config, seeds, metrics.py, split logic, io
 │   ├── credit/               # feature engineering, scorecard, GBM, Keras MLP
-│   ├── fraud/                # velocity features, GBM, IsolationForest, autoencoder
+│   ├── fraud/                # temporal split, velocity features, GBM (lite scope)
 │   ├── decision/             # calibration, cost-sensitive thresholds
 │   ├── monitoring/           # PSI chart
 │   └── sql/                  # .sql files: vintage, roll-rate, score-band, cohort PSI, velocity
@@ -117,16 +117,22 @@ Full sequence, in build order. Depth marked per part.
 | 6 | Scorecard baseline (logistic + WoE) | Full |
 | 7 | GBM challenger (XGBoost/LightGBM) | Full |
 | 9 | SHAP + reason codes | Full |
-| — | **Keras credit challenger** (MLP, plain features) | Full |
-| 10 | Fraud temporal split | Full |
-| 11 | Velocity + behavioural features (+ leakage asserts) | Full |
-| 12 | Fraud model: GBM + Isolation Forest | Full |
-| — | **Keras fraud autoencoder** (legit-only, reconstruction error) | Full |
+| — | **Keras credit challenger** (MLP, plain features) | Undecided (owner's call) |
+| 10 | Fraud temporal split (+ fraud EDA) | Lite |
+| 11 | Velocity features (+ leakage asserts) | Lite — a few, done properly |
+| 12 | Fraud model: LightGBM only | Lite |
 | 8 | Calibration (isotonic/Platt) | Light — skip points-scaling |
 | 13 | Cost-sensitive thresholds | Full — the risk-native core |
 | 18 | Monitoring | Light — one PSI chart only |
 | **21** | **SQL analytics layer** (new — see §7) | Full |
 | 20 | Docs | Ongoing — `NOTES.md`, not a polished writeup |
+
+**Fraud is lite scope (decided 2026-11-27).** The fraud side keeps what
+interviews probe: an out-of-time split, PR-AUC / Recall@FPR, a few velocity
+features with leakage asserts, one LightGBM model, and a cost-based
+block/allow threshold (Part 13). Cut: Isolation Forest, the Keras
+autoencoder, and entity embeddings. They add build time but little
+interview value over the lite version.
 
 **Skipped (ops, not ML learning):** model registry (15), FastAPI serving (16),
 analyst review queue (17), testing/CI (19), AML rules layer (14). These are
@@ -137,11 +143,6 @@ thresholds (13), not after part 9, because cost-sensitive thresholding
 requires real probabilities — an uncalibrated GBM score of 0.8 doesn't mean
 80%, so the cost sweep would be arithmetic on a meaningless number without
 calibration first.
-
-**Note on Keras placement:** entity embeddings go on the fraud side (IEEE-CIS
-has high-cardinality categoricals like `card1`, `DeviceInfo`), not the credit
-side (Amex categoricals are low-cardinality, so embeddings would just
-reinvent one-hot encoding).
 
 **Note on SQL layer placement:** it comes after the modelling and decision
 layer are done, because it queries their outputs (scores, features) rather
@@ -158,7 +159,6 @@ of interrogating the same results, which is its own skill.
 | Data | `pandas`, `numpy`, `pyarrow` |
 | Credit modelling | `scikit-learn`, `optbinning`, `statsmodels` |
 | GBM | `lightgbm`, `xgboost` |
-| Anomaly | `scikit-learn` (IsolationForest) |
 | Neural nets | `keras` / `tensorflow` |
 | Explainability | `shap` |
 | Calibration | `sklearn.calibration` |

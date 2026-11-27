@@ -24,8 +24,7 @@ than ops polish. Full spec: [PROJECT.md](PROJECT.md).
 - **Data:** `pandas`, `numpy`, `pyarrow`. Feature tables are stored as parquet
 - **Credit:** `scikit-learn`, `optbinning` (WoE/IV), `statsmodels` (scorecard logistic)
 - **GBM:** `lightgbm`, `xgboost`
-- **Anomaly:** `sklearn.ensemble.IsolationForest`
-- **Neural nets:** `keras` / `tensorflow` (credit MLP, fraud autoencoder)
+- **Neural nets:** `keras` / `tensorflow`, only if the owner keeps the credit MLP (undecided)
 - **Explainability:** `shap`
 - **Calibration:** `sklearn.calibration` (isotonic / Platt)
 - **Drift:** custom PSI plus `scipy`
@@ -47,7 +46,7 @@ Keep the stack small. Don't add a dependency until a part needs it.
 data/raw/, data/processed/   # gitignored, never commit
 src/common/                  # config, seeds, metrics.py, split logic (shared)
 src/credit/                  # features, WoE, scorecard, GBM, Keras MLP
-src/fraud/                   # velocity features, GBM, IsolationForest, autoencoder
+src/fraud/                   # temporal split, velocity features, LightGBM (lite scope)
 src/decision/                # calibration (Part 8), cost thresholds (Part 13)
 src/monitoring/              # PSI chart (Part 18)
 src/sql/                     # .sql: vintage, roll-rate, score-band, cohort PSI, velocity
@@ -67,11 +66,11 @@ NOTES.md  PROGRESS.md  EXPERIMENT_SUMMARY.md
 - **Calibration (Part 8) runs just before cost thresholds (Part 13).**
   Cost-sensitive thresholding needs real probabilities. Optimal threshold
   ≈ `c_FP / (c_FP + c_FN)`.
-- **Keras placement:** the credit side gets a plain-feature MLP. The fraud
-  side gets a legit-only autoencoder scored on reconstruction error, plus
-  entity embeddings for high-cardinality categoricals (`card1`,
-  `DeviceInfo`). Don't use embeddings on credit, because its categoricals
-  are low-cardinality.
+- **Fraud is lite scope (owner's decision, 2026-11-27).** Build an
+  out-of-time split, a few velocity features with leakage asserts, one
+  LightGBM model judged on PR-AUC / Recall@FPR, and a cost-based threshold.
+  Don't build Isolation Forest, a Keras autoencoder or entity embeddings.
+- **Keras credit MLP: undecided.** Ask the owner before building it.
 - **The SQL layer comes last and is read-only over outputs.** It queries
   `results/*.parquet` (e.g. `customer_features`, `scores`, `labels`). It
   never duplicates or re-derives the modelling logic, and there's no
@@ -82,11 +81,10 @@ NOTES.md  PROGRESS.md  EXPERIMENT_SUMMARY.md
 ### Build order
 
 1 repo/env → 2 data + target → 3 EDA → 4 credit features → 5 WoE/IV →
-6 scorecard → 7 GBM → 9 SHAP + reason codes → Keras credit MLP →
+6 scorecard → 7 GBM → 9 SHAP + reason codes → (Keras credit MLP, if kept) →
 10 fraud temporal split → 11 velocity features + leakage asserts →
-12 fraud GBM + IsolationForest → Keras fraud autoencoder → 8 calibration →
-13 cost thresholds → 18 PSI monitoring → 21 SQL layer. Docs (20) are
-ongoing throughout.
+12 fraud LightGBM → 8 calibration → 13 cost thresholds → 18 PSI monitoring →
+21 SQL layer. Docs (20) are ongoing throughout.
 
 **Out of scope (don't build):** model registry, FastAPI serving, analyst
 review queue, testing/CI, AML rules layer. The ops side is already covered

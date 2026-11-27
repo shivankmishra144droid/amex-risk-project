@@ -32,6 +32,9 @@
   the scorecard was fitted on all of train. Calibration needs out-of-sample
   scores (the GBM's val fold is fine; the scorecard needs a fold-based refit
   or out-of-fold scores).
+- **Scope:** fraud is lite (out-of-time split, velocity features, LightGBM,
+  cost threshold). Isolation Forest, the autoencoder and embeddings are cut.
+  The Keras credit MLP is undecided.
 - **Next:** Part 9 (SHAP + reason codes), per the build order.
 
 ## Current numbers
