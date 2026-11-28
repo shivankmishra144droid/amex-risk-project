@@ -18,6 +18,7 @@ dependencies = [
     "scipy",
     "seaborn>=0.13.2",
     "statsmodels>=0.15.0",
+    "tensorflow>=2.21.0",
 ]
 
 [build-system]
