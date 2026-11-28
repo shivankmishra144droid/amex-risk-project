@@ -54,4 +54,4 @@
 | Scorecard run 1 (unusable, 113 features, no P_2_last) | Holdout Gini 0.913 | `EXPERIMENT_SUMMARY` 6.1, commit c78ca49 |
 | GBM (LightGBM, 1,085 features) | Holdout Gini 0.924 (val 0.922); KS 0.796; Amex metric 0.793; best iteration 413 | `results/credit/gbm.json` |
 | SHAP reason codes (holdout) | Additivity error 7e-14; P_2 first reason for 95% of riskiest 10%; scorecard agreement 99% (36% excl. P_2) | `results/credit/explain.json` |
-| Keras MLP (300 raw features + 144 indicators) | Holdout Gini 0.9225 (val 0.920); KS 0.793; Amex metric 0.790 | `results/credit/mlp.json` |
+| Keras MLP (300 raw features + 144 indicators) | Holdout Gini 0.9225 (val 0.920); KS 0.793; Amex metric 0.789 | `results/credit/mlp.json` |

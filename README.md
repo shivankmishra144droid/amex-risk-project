@@ -11,7 +11,7 @@ records every decision and failure along the way.
 |---|---|---|---|---|---|
 | Best single feature (P_2, train) | 1 | 0.833 | — | — | — |
 | **WoE logistic scorecard** | 17 | **0.900** | 0.950 | 0.765 | 0.745 |
-| **Keras MLP** (raw features) | 300 | **0.9225** | 0.961 | 0.793 | 0.790 |
+| **Keras MLP** (raw features) | 300 | **0.9225** | 0.961 | 0.793 | 0.789 |
 | **LightGBM challenger** | 1,085 | **0.924** | 0.962 | 0.796 | 0.793 |
 
 - The GBM's biggest edge is on the Amex metric (+0.048), which rewards ranking
