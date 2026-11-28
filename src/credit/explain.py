@@ -132,6 +132,12 @@ def main() -> int:
     riskiest = p >= np.quantile(p, 1 - RISKIEST_SHARE)
     src = lambda fs_: {schema.parse(f)[0] for f in fs_ if f is not None}
     shared = np.array([bool(src(g) & src(s)) for g, s in zip(gbm_top[riskiest], sc_top[riskiest])])
+    # The best single feature tops both models' reasons for most risky customers, so also
+    # report agreement on the other reasons.
+    lead = schema.parse(best)[0]
+    shared_other = np.array([bool((src(g) & src(s)) - {lead})
+                             for g, s in zip(gbm_top[riskiest], sc_top[riskiest])])
+    lead_first = float(np.mean([schema.parse(f)[0] == lead for f in gbm_top[riskiest, 0] if f is not None]))
 
     reasons = pd.DataFrame({c["id_col"]: d.ids[d.rows(HOLDOUT)], "target": d.y(HOLDOUT), "gbm_score": p})
     for k in range(TOP_REASONS):
@@ -146,7 +152,8 @@ def main() -> int:
 
     print(f"additivity max error {max_err:.2e}; {best} Spearman(value, SHAP) {rho:.3f} "
           f"(univariate Gini {best_gini:.3f}); top-10 SHAP & gain overlap {overlap}/10; "
-          f"riskiest 10%: GBM and scorecard share a reason source for {shared.mean():.1%}")
+          f"riskiest 10%: GBM and scorecard share a reason source for {shared.mean():.1%} "
+          f"({shared_other.mean():.1%} excluding {lead}, which is the GBM's first reason for {lead_first:.1%})")
     print(imp.head(10)[["label", "mean_abs_shap"]].to_string(index=False))
     return report(art.metrics_file("explain"), {
         "additivity_error_lt_1e-6": max_err < 1e-6,
@@ -161,6 +168,9 @@ def main() -> int:
         "riskiest_share": RISKIEST_SHARE,
         "riskiest_customers": int(riskiest.sum()),
         "riskiest_shared_reason_source_rate": float(shared.mean()),
+        "riskiest_shared_reason_source_rate_excl_lead": float(shared_other.mean()),
+        "riskiest_lead_feature_first_reason_rate": lead_first,
+        "riskiest_default_rate": float(d.y(HOLDOUT)[riskiest].mean()),
         "customers_with_no_positive_reason": int(pd.isna(gbm_top[:, 0]).sum()),
     })
 
