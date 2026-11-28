@@ -145,7 +145,7 @@ def main() -> int:
     sample.to_csv(out / "reason_codes_sample.csv", index=False)
 
     print(f"additivity max error {max_err:.2e}; {best} Spearman(value, SHAP) {rho:.3f} "
-          f"(univariate Gini {best_gini:.3f}); top-10 SHAP∩gain {overlap}/10; "
+          f"(univariate Gini {best_gini:.3f}); top-10 SHAP & gain overlap {overlap}/10; "
           f"riskiest 10%: GBM and scorecard share a reason source for {shared.mean():.1%}")
     print(imp.head(10)[["label", "mean_abs_shap"]].to_string(index=False))
     return report(art.metrics_file("explain"), {
