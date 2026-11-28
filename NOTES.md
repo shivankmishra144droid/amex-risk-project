@@ -93,16 +93,36 @@ Amex metric 0.793. The 17-feature WoE scorecard scores 0.900 and 0.745.
 That's a real gap, especially in the top-4% capture that the Amex metric
 rewards. But it isn't automatically a deployment decision. The scorecard is
 monotonic by construction, every point is explainable, and it's easy to
-validate and get past model-risk review and adverse-action rules. The GBM
-needs SHAP-based reason codes (Part 9) and monotonic constraints before a
+validate and get past model-risk review and adverse-action rules. I built
+SHAP reason codes for the GBM (Part 9), which closes much of that gap; it
+would still need monotonic constraints and stability evidence before a
 regulator would accept it. In practice I'd use the scorecard as the
-decision model, or run the GBM as a challenger in parallel, until the GBM's
+decision model and run the GBM as a challenger in parallel, until the GBM's
 explanations and stability are proven.
 If pushed: The GBM's edge is larger on the Amex metric than on Gini. It
 comes from ranking the riskiest few percent better, which is exactly where
-a credit-limit or collections decision acts. Both models are uncalibrated,
-because Amex subsampled non-defaulters, so neither's probabilities can be
-used directly until Part 8.
+a credit-limit or collections decision acts. All three models are
+uncalibrated, because Amex subsampled non-defaulters, so none of their
+probabilities can be used directly without calibration.
+
+### Q: Your GBM is a black box. How does it give reasons for a decline?
+`Part 9 · 2026-11-28 · commit ac665dc`
+
+A: SHAP. LightGBM's built-in exact TreeSHAP splits each customer's log-odds
+into a baseline plus one contribution per feature, and the three features
+pushing hardest towards default are that customer's reason codes. I
+checked it three ways:
+- **Additivity:** the contributions add up to the model output to 7e-14.
+- **Direction:** P_2's SHAP moves against its value (Spearman −0.96), as its
+  Gini says it should.
+- **Consistency:** 8 of the top-10 features by mean |SHAP| are also top-10
+  by gain.
+If pushed: Among the riskiest 10% of holdout customers, the GBM and the
+scorecard share a reason 99% of the time. That's mostly P_2, the GBM's first
+reason for 95% of them; excluding P_2, they share one only 36% of the time.
+So the models agree on the main driver but differ on secondary reasons, and
+correlated features can split SHAP credit between them. SHAP explains the
+model, not causation.
 
 ### Q: How did you choose the scorecard's features and handle multicollinearity?
 `Part 6 · 2026-09-27 · commit 7fee9f2 (run 2)`
@@ -152,6 +172,24 @@ Tier 3 entry on how PR-AUC is computed.
 ---
 
 ## Tier 2 — Likely if the conversation goes deeper
+
+### Q: Did you try deep learning? Why didn't it beat the GBM?
+`Part 7b · 2026-11-28 · commit d8868b9`
+
+A: Yes, a Keras MLP on the top 300 raw features by GBM gain:
+- **Preprocessing:** missing values filled with fit-fold medians, a
+  missing-indicator column for each feature more than 1% missing,
+  standardisation.
+- **Network:** 256-128-64 with dropout, early-stopped on the validation fold.
+- **Result:** holdout Gini 0.9225, just 0.002 below LightGBM (0.9244) and
+  well above the scorecard (0.900), after 21 seconds of training.
+That's typical for tabular data: trees already handle missing values,
+non-linearity and interactions, and a neural net mostly catches up with
+them. It's also harder to explain.
+If pushed: The settings were fixed in advance, not tuned. It also had only
+the GBM's top 300 features, so its result partly rests on the GBM's
+feature ranking (fitted on the fit fold only, so it doesn't leak). Embeddings
+would add little here, because the categoricals are low-cardinality.
 
 ### Q: A single feature has Gini 0.83. Isn't that leakage?
 `Part 3 · 2026-09-26 · commit 06d16eb`

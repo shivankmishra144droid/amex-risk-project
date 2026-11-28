@@ -1,10 +1,11 @@
 # Credit & Fraud Risk Decisioning Engine
 
-> **Final scope (owner's decision, 2026-11-28): credit only, Parts 1–7.**
+> **Final scope (owner's decision, 2026-11-28): credit only. Parts 1–7, plus
+> 9 (SHAP reason codes) and 7b (Keras MLP).**
 > Built: data and target, EDA, 1,085 behavioural features, WoE/IV, the WoE
-> scorecard, and the LightGBM challenger. Not built: the fraud pipeline,
-> calibration, cost thresholds, PSI monitoring, the SQL layer and the Keras
-> models. This file is kept as the original design spec; the README describes
+> scorecard, the LightGBM challenger, SHAP reason codes and a Keras MLP.
+> Not built: the fraud pipeline, calibration, cost thresholds, PSI
+> monitoring and the SQL layer. This file is kept as the original design spec; the README describes
 > what exists.
 
 A two-pipeline ML project for credit default prediction and transaction fraud

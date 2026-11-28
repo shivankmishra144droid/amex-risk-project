@@ -3,13 +3,13 @@ Remember that you are cherished loved and respected
 # CLAUDE.md
 
 Credit default risk modelling on the Amex Default Prediction data: a WoE
-scorecard and a LightGBM challenger (Parts 1–7). It's a learning and resume
+scorecard, a LightGBM challenger with SHAP reason codes, and a Keras MLP. It's a learning and resume
 project, so reproducible numbers and defensible reasoning matter more than ops
 polish. The original wider spec is [PROJECT.md](PROJECT.md).
 
-**Final scope (owner's decision, 2026-11-28): the build is complete at
-Part 7, credit only.** Don't start new parts (fraud, calibration, thresholds,
-PSI, SQL, Keras) unless the owner asks. Current work is presentation and
+**Final scope (owner's decision, 2026-11-28): credit only. Parts 1–7, plus 9
+(SHAP) and 7b (Keras MLP).** Don't start new parts (fraud, calibration,
+thresholds, PSI, SQL) unless the owner asks. Current work is presentation and
 learning: README, `PREP.html`, `NOTES.md`.
 
 ## Working with the owner
@@ -28,7 +28,8 @@ learning: README, `PREP.html`, `NOTES.md`.
 - **Data:** `pandas`, `numpy`, `pyarrow`. Feature tables are stored as parquet
 - **Credit:** `scikit-learn`, `optbinning` (WoE/IV), `statsmodels` (scorecard logistic)
 - **GBM:** `lightgbm`, `xgboost`
-- **Neural nets:** `keras` / `tensorflow`, only if the owner keeps the credit MLP (undecided)
+- **Neural nets:** `keras` / `tensorflow` (Part 7b credit MLP)
+- **Explainability:** LightGBM's built-in TreeSHAP (`pred_contrib=True`), no `shap` dependency
 - **Explainability:** `shap`
 - **Calibration:** `sklearn.calibration` (isotonic / Platt)
 - **Drift:** custom PSI plus `scipy`
@@ -69,7 +70,8 @@ NOTES.md  PROGRESS.md  EXPERIMENT_SUMMARY.md
   out-of-time split, a few velocity features with leakage asserts, one
   LightGBM model judged on PR-AUC / Recall@FPR, and a cost-based threshold.
   Don't build Isolation Forest, a Keras autoencoder or entity embeddings.
-- **Keras credit MLP: undecided.** Ask the owner before building it.
+- **Keras credit MLP: built (Part 7b).** Raw top-300 features by GBM gain,
+  fit-fold preprocessing.
 - **The SQL layer comes last and is read-only over outputs.** It queries
   `results/*.parquet` (e.g. `customer_features`, `scores`, `labels`). It
   never duplicates or re-derives the modelling logic, and there's no
@@ -80,7 +82,7 @@ NOTES.md  PROGRESS.md  EXPERIMENT_SUMMARY.md
 ### Build order
 
 1 repo/env → 2 data + target → 3 EDA → 4 credit features → 5 WoE/IV →
-6 scorecard → 7 GBM → 9 SHAP + reason codes → (Keras credit MLP, if kept) →
+6 scorecard → 7 GBM → 9 SHAP + reason codes → 7b Keras credit MLP →
 10 fraud temporal split → 11 velocity features + leakage asserts →
 12 fraud LightGBM → 8 calibration → 13 cost thresholds → 18 PSI monitoring →
 21 SQL layer. Docs (20) are ongoing throughout.

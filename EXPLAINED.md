@@ -9,8 +9,9 @@ For interview answers, see `NOTES.md`. For raw pass/fail numbers, see
 
 ---
 
-> **Final scope:** the project stops after Part 7, credit only. The fraud
-> pipeline and the later parts described below were planned but not built.
+> **Final scope:** credit only. Parts 1–7, plus SHAP reason codes (Part 9)
+> and a Keras neural network (Part 7b). The fraud pipeline and the other later
+> parts described below were planned but not built.
 
 ## The big picture
 
@@ -539,3 +540,55 @@ One more thing both models still lack: their probabilities aren't
 trustworthy yet. Amex kept only 5% of the good customers, so the models
 think defaults are far more common than they really are. **Part 8
 (calibration)** fixes that before any money-based decisions.
+
+---
+
+## Part 9 — Making the GBM explain itself: SHAP (done)
+
+**What:** For every holdout customer, **SHAP** splits the GBM's score into
+one piece per feature: "this customer's low P_2 pushed their risk up by
+this much, their balance pushed it down by that much". The three biggest
+pushes towards default are that customer's **reason codes**, the "because..."
+a bank must give when it declines someone or cuts their limit.
+
+**Why:** The GBM was the most accurate model but a black box. A bank can't
+use a model it can't explain, so this closes the main gap between "accurate"
+and "usable".
+
+**How we checked it works:**
+- **The pieces add up.** Each customer's pieces add up exactly to the
+  model's output (error 0.00000000000007).
+- **It makes sense.** For P_2, the strongest feature, a higher value always
+  pushes risk down, matching everything we found in Parts 3–5.
+- **It agrees with the GBM's own importance ranking** for 8 of the top 10
+  features.
+
+**What we learned:** among the riskiest 10% of customers, both the GBM and
+the scorecard name a shared reason 99% of the time. But that's mostly P_2,
+which tops the GBM's list for 95% of them. Leave P_2 out, and their other
+reasons overlap only 36% of the time. Both models agree on the main driver
+but tell slightly different stories after that.
+
+---
+
+## Part 7b — A neural network: Keras MLP (done)
+
+**What:** A third model, a small **neural network**, given the 300 most
+useful raw features. Neural nets need tidy inputs, so:
+- **Missing values** were filled with typical (median) values.
+- **A yes/no "was missing" column** was added for 144 features, so the
+  information isn't lost.
+- **Everything was rescaled** to a similar range.
+
+All of that used the fit customers only.
+
+**Results on the holdout:**
+
+| | Scorecard | Neural net | GBM |
+|---|---|---|---|
+| Gini | 0.900 | **0.9225** | 0.924 |
+
+**Why it matters:** the neural net almost matches the GBM, but doesn't beat
+it, and it's harder to explain. That's the usual finding on table-shaped
+data like this. It gives a solid, evidence-backed answer to "did you try
+deep learning?".

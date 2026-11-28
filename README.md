@@ -11,13 +11,16 @@ records every decision and failure along the way.
 |---|---|---|---|---|---|
 | Best single feature (P_2, train) | 1 | 0.833 | — | — | — |
 | **WoE logistic scorecard** | 17 | **0.900** | 0.950 | 0.765 | 0.745 |
+| **Keras MLP** (raw features) | 300 | **0.9225** | 0.961 | 0.793 | 0.790 |
 | **LightGBM challenger** | 1,085 | **0.924** | 0.962 | 0.796 | 0.793 |
 
 - The GBM's biggest edge is on the Amex metric (+0.048), which rewards ranking
   the **riskiest 4%** of customers, where credit-limit and collections
   decisions act.
 - **No overfitting:** scorecard CV Gini 0.897 vs holdout 0.900; GBM validation
-  0.922 vs holdout 0.924.
+  0.922 vs holdout 0.924; MLP validation 0.920 vs holdout 0.9225.
+- **The neural net nearly matches the GBM, but doesn't beat it.** That's
+  typical for tabular data, and it's harder to explain.
 - **Plausible, not leaky:** AUC 0.962 is in the known range for this dataset.
 
 ## Pipeline
@@ -33,7 +36,9 @@ records every decision and failure along the way.
         │
         ├──▶ WoE binning + IV (train only) ──▶ 266-feature shortlist
         │        └──▶ forward-selected 17-feature logistic scorecard
-        └──▶ LightGBM on all features, early-stopped on the val fold
+        ├──▶ LightGBM on all features, early-stopped on the val fold
+        │        └──▶ SHAP reason codes: top-3 "why" per holdout customer
+        └──▶ Keras MLP on the top-300 raw features (imputed, scaled)
 ```
 
 ## What I'd highlight
@@ -51,6 +56,10 @@ records every decision and failure along the way.
   coefficient signs, and my drop rules cascaded until they removed **P_2**, the
   strongest feature. I redesigned selection to add features one at a time and
   never drop an incumbent: 17 features, P_2 first.
+- **Explainable GBM.** Exact TreeSHAP gives every holdout customer three
+  reason codes; the contributions add up to the model output to 7e-14. The
+  reasons agree with the scorecard's on the main driver (P_2), and differ
+  more on the secondary reasons (36% overlap excluding P_2).
 - **Audited, not assumed.** 312 features had IV > 0.5, the "suspicious"
   threshold. Each got evidence instead of a verdict: a fit-vs-val stability
   check (311/312 stable), independent recomputation, and monotonicity checks.
