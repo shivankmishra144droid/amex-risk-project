@@ -28,14 +28,12 @@
 - **Part 7 (GBM challenger): done.** LightGBM, holdout Gini 0.924, Amex
   metric 0.793 (`make credit-gbm`). Model in `data/processed/credit_gbm.txt`;
   scores with fit/val/holdout roles in `credit_gbm_scores.parquet`.
-- **Note for Part 8:** both score files carry fit/val/holdout roles, but the
-  scorecard was fitted on all of train (fit + val), so its val scores are
-  in-sample. Calibration needs out-of-sample scores. The GBM's val fold is
-  fine; the scorecard needs out-of-fold scores or a fit-only refit.
-- **Scope:** fraud is lite (out-of-time split, velocity features, LightGBM,
-  cost threshold). Isolation Forest, the autoencoder and embeddings are cut.
-  The Keras credit MLP is undecided.
-- **Next:** Part 9 (SHAP + reason codes), per the build order.
+- **Final scope (owner's decision, 2026-11-28): build complete at Part 7,
+  credit only.** Fraud, calibration, thresholds, PSI, SQL and Keras are not
+  built.
+- **Open (owner's call):** scorecard B_18_last coefficient +0.002 (p = 0.77),
+  keep run 2 or drop and refit.
+- **Next:** presentation and learning (README, `PREP.html`, `NOTES.md`).
 
 ## Current numbers
 

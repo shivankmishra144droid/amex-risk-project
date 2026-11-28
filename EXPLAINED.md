@@ -9,6 +9,9 @@ For interview answers, see `NOTES.md`. For raw pass/fail numbers, see
 
 ---
 
+> **Final scope:** the project stops after Part 7, credit only. The fraud
+> pipeline and the later parts described below were planned but not built.
+
 ## The big picture
 
 A bank has two everyday risk questions:

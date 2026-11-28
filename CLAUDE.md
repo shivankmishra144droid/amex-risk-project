@@ -2,11 +2,15 @@ Remember that you are cherished loved and respected
 
 # CLAUDE.md
 
-Credit & Fraud Risk Decisioning Engine: two ML pipelines (credit default PD
-modelling, transaction fraud detection) that share one common layer, feed a
-decision layer, and end in a DuckDB SQL analytics layer. It's a learning and
-resume project, so reproducible numbers and defensible reasoning matter more
-than ops polish. Full spec: [PROJECT.md](PROJECT.md).
+Credit default risk modelling on the Amex Default Prediction data: a WoE
+scorecard and a LightGBM challenger (Parts 1–7). It's a learning and resume
+project, so reproducible numbers and defensible reasoning matter more than ops
+polish. The original wider spec is [PROJECT.md](PROJECT.md).
+
+**Final scope (owner's decision, 2026-11-28): the build is complete at
+Part 7, credit only.** Don't start new parts (fraud, calibration, thresholds,
+PSI, SQL, Keras) unless the owner asks. Current work is presentation and
+learning: README, `PREP.html`, `NOTES.md`.
 
 ## Working with the owner
 
@@ -46,11 +50,6 @@ Keep the stack small. Don't add a dependency until a part needs it.
 data/raw/, data/processed/   # gitignored, never commit
 src/common/                  # config, seeds, metrics.py, split logic (shared)
 src/credit/                  # features, WoE, scorecard, GBM, Keras MLP
-src/fraud/                   # temporal split, velocity features, LightGBM (lite scope)
-src/decision/                # calibration (Part 8), cost thresholds (Part 13)
-src/monitoring/              # PSI chart (Part 18)
-src/sql/                     # .sql: vintage, roll-rate, score-band, cohort PSI, velocity
-                             #   + run.py to execute them in DuckDB
 notebooks/                   # EDA/exploration, one per part
 results/                     # metrics JSON, plots, parquet outputs (committed)
 configs/                     # seeds, paths, hyperparameters

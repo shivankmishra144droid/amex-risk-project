@@ -138,7 +138,7 @@ model can rank perfectly and still be badly miscalibrated. That's why
 calibration (Part 8) comes before cost-based thresholds (Part 13).
 
 ### Q: Why PR-AUC rather than ROC-AUC for fraud?
-`Part 1 · 2026-09-25 · numbers pending Part 12`
+`Part 1 · 2026-09-25 · concept only: the fraud pipeline wasn't built (final scope is credit)`
 
 A: Fraud is rare (IEEE-CIS is ~3.5% fraud). ROC-AUC's false-positive rate
 divides by the huge number of legitimate transactions, so a model can score
