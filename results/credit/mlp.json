@@ -1,0 +1,33 @@
+{
+  "commit": "d8868b9a26127135b896f198dcad1395fda048ba",
+  "dirty": false,
+  "date": "2026-11-28",
+  "all_pass": true,
+  "checks": {
+    "holdout_gini_beats_best_single": true,
+    "val_holdout_gini_gap_lt_0.01": true,
+    "holdout_gini_within_0.03_of_gbm": true
+  },
+  "holdout_look": 1,
+  "features": 300,
+  "missing_indicators": 144,
+  "inputs": 444,
+  "layers": [
+    256,
+    128,
+    64
+  ],
+  "dropout": 0.2,
+  "learning_rate": 0.001,
+  "batch": 2048,
+  "best_epoch": 6,
+  "epochs_run": 11,
+  "train_seconds": 21,
+  "val_gini": 0.9195846770747254,
+  "holdout_gini": 0.9225463792607571,
+  "val_holdout_gap": -0.002961702186031756,
+  "holdout_auc": 0.9612731896303786,
+  "holdout_ks": 0.7932271013707484,
+  "holdout_amex_metric": 0.7894726081359866,
+  "vs_gbm_gini": -0.0018791172233822984
+}
