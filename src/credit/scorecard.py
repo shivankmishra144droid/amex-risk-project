@@ -147,7 +147,7 @@ def main() -> int:
     coefs = pd.DataFrame({"coef": model.params.drop("const"), "std_err": model.bse.drop("const"),
                           "p_value": model.pvalues.drop("const"), "vif": v, "iv": iv.loc[feats]})
     coefs.index.name = "feature"
-    coefs.to_csv(out / "coefficients.csv")
+    coefs.to_csv(art.table(A.SCORECARD_COEFS))
     cv_final = cv_gini(Xtr[feats].to_numpy(), ytr, seed)
 
     X_all = sm.add_constant(W[feats].astype(float), has_constant="add")

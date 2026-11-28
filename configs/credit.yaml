@@ -8,6 +8,9 @@ credit:
   scorecard_scores: data/processed/credit_scorecard_scores.parquet
   gbm_model: data/processed/credit_gbm.txt
   gbm_scores: data/processed/credit_gbm_scores.parquet
+  gbm_reasons: data/processed/credit_gbm_reasons.parquet   # top-3 SHAP reason codes per holdout customer
+  mlp_model: data/processed/credit_mlp.keras
+  mlp_scores: data/processed/credit_mlp_scores.parquet
 
   # Categorical columns (Kaggle data description). Numeric-coded ones stay float;
   # they get last + nunique only, since a mean of category codes is meaningless.

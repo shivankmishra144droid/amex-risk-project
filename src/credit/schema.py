@@ -11,6 +11,9 @@ NUMERIC_AGGS = ["last", "mean", "min", "max", "std", "delta"]
 # A mean of category codes is meaningless, so categoricals get these only.
 CATEGORICAL_AGGS = ["last", "nunique"]
 COUNT_FEATURE = "n_statements"
+AGG_LABELS = {"last": "latest value", "mean": "average", "min": "lowest", "max": "highest",
+              "std": "variability", "delta": "change over the year", "nunique": "distinct values",
+              "count": "number of statements"}
 
 
 class FeatureSchema:
@@ -53,3 +56,11 @@ class FeatureSchema:
     @staticmethod
     def group(feature: str) -> str:
         return GROUPS.get(feature.split("_")[0], "Other")
+
+    @classmethod
+    def describe(cls, feature: str) -> str:
+        """Readable label for a reason code, e.g. 'P_2 · latest value (Payment)'."""
+        source, agg = cls.parse(feature)
+        if source == COUNT_FEATURE:
+            return AGG_LABELS["count"]
+        return f"{source} · {AGG_LABELS[agg]} ({cls.group(feature)})"

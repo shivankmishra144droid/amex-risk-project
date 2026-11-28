@@ -47,15 +47,17 @@ NUM_ROUNDS = 5000
 EARLY_STOP = 100
 
 
-def load_arrays(d: CreditData) -> tuple[dict, dict]:
-    """Fill fit / val / holdout float32 matrices one feature column at a time.
-    Text categories become integer codes from a train-only mapping."""
-    rows = {r: d.rows(r) for r in ROLES}
+def load_arrays(d: CreditData, roles=ROLES, features: list[str] | None = None) -> tuple[dict, dict]:
+    """One float32 matrix per role, filled one feature column at a time.
+    Text categories become integer codes from a train-only mapping, so every model
+    and explanation that reads these arrays sees the same encoding."""
+    features = d.names if features is None else features
+    rows = {r: d.rows(r) for r in roles}
     train = d.rows(*TRAIN)
-    X = {r: np.empty((int(m.sum()), len(d.names)), dtype=np.float32) for r, m in rows.items()}
+    X = {r: np.empty((int(m.sum()), len(features)), dtype=np.float32) for r, m in rows.items()}
     mappings = {}
     t0 = time.time()
-    for j, f in enumerate(d.names):
+    for j, f in enumerate(features):
         x = d.column(f)
         if d.schema.kind(f) == "text":
             levels = sorted({v for v in x[train] if not pd.isna(v)})
@@ -64,8 +66,23 @@ def load_arrays(d: CreditData) -> tuple[dict, dict]:
         for r, m in rows.items():
             X[r][:, j] = x[m]
         if (j + 1) % 200 == 0:
-            print(f"  loaded {j + 1}/{len(d.names)} columns ({time.time() - t0:.0f}s)", flush=True)
+            print(f"  loaded {j + 1}/{len(features)} columns ({time.time() - t0:.0f}s)", flush=True)
     return X, mappings
+
+
+def gain_table(booster: lgb.Booster) -> pd.DataFrame:
+    """Every feature's total gain and split count, highest gain first."""
+    imp = pd.DataFrame({"feature": booster.feature_name(),
+                        "gain": booster.feature_importance("gain"),
+                        "splits": booster.feature_importance("split")})
+    imp = imp.sort_values("gain", ascending=False, ignore_index=True)
+    imp["gain_share"] = imp.gain / imp.gain.sum()
+    return imp
+
+
+def load_model(c: dict) -> lgb.Booster:
+    """The shipped GBM (saved at its best iteration)."""
+    return lgb.Booster(model_file=str(resolve(c["gbm_model"])))
 
 
 def main() -> int:
@@ -98,11 +115,7 @@ def main() -> int:
     amex_val, amex_ho = amex_metric(y_val, p_val), amex_metric(y_ho, p_ho)
     ks_ho = ks(y_ho, p_ho)
 
-    imp = pd.DataFrame({"feature": d.names,
-                        "gain": booster.feature_importance("gain", iteration=booster.best_iteration),
-                        "splits": booster.feature_importance("split", iteration=booster.best_iteration)})
-    imp = imp.sort_values("gain", ascending=False, ignore_index=True)
-    imp["gain_share"] = imp.gain / imp.gain.sum()
+    imp = gain_table(load_model(c))
 
     imp.head(30).to_csv(art.dir("gbm") / "top30_gain.csv", index=False)
     score = np.full(len(d.ids), np.nan)  # fit-fold scores left out: in-sample GBM scores are overconfident
@@ -114,7 +127,7 @@ def main() -> int:
           f"holdout Amex {amex_ho:.4f} (val {amex_val:.4f}, scorecard {base['amex']:.4f})")
     print(f"features used: {(imp.splits > 0).sum()} of {len(d.names)}")
     print(imp.head(15)[["feature", "gain_share", "splits"]].to_string(index=False))
-    return report(art.metrics_file("gbm"), {
+    return report(art.metrics_file(A.GBM), {
         "holdout_gini_beats_scorecard": g_ho > base["gini"],
         "holdout_amex_beats_scorecard": amex_ho > base["amex"],
         f"holdout_amex_ge_{PLAN_AMEX:g}": amex_ho >= PLAN_AMEX,

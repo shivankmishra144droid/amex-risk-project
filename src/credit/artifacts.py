@@ -13,6 +13,7 @@ from src.common.io import read_metrics, resolve
 FEATURE_SIGNAL = "feature_signal"  # -> scorecard (best single feature)
 WOE = "woe"                        # -> woe_audit (train customers)
 SCORECARD = "scorecard"            # -> gbm (baseline to beat)
+GBM = "gbm"                        # -> mlp (model to come within reach of)
 
 # Tables read by a later step: (folder, filename).
 GINI_ALL = ("features", "univariate_gini_all.csv")   # feature_signal -> woe_audit
@@ -21,6 +22,7 @@ WOE_IV = (WOE, "iv.csv")                             # woe -> woe_audit
 WOE_BINS = (WOE, "bin_tables.csv")                   # woe -> woe_audit
 WOE_STABILITY = (WOE, "stability.csv")               # woe -> woe_audit
 WOE_SHORTLIST = (WOE, "shortlist.csv")               # woe -> scorecard, woe_audit
+SCORECARD_COEFS = (SCORECARD, "coefficients.csv")    # scorecard -> explain
 
 
 class Artifacts:

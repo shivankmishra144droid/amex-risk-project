@@ -1,7 +1,7 @@
 # Thin wrappers around `uv run`. Targets are added as each part is built.
 # On Windows, run from Git Bash with make installed, or call the uv commands directly.
 
-.PHONY: setup check sanity-results credit-all credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard credit-gbm
+.PHONY: setup check sanity-results credit-all credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard credit-gbm credit-explain credit-mlp
 
 setup:
 	uv sync
@@ -17,7 +17,7 @@ sanity-results:
 
 # The whole credit pipeline, in dependency order. This is the one place the order is
 # declared: each step reads the outputs of the ones before it (see src/credit/artifacts.py).
-credit-all: credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard credit-gbm
+credit-all: credit-data credit-eda credit-features credit-woe credit-woe-audit credit-scorecard credit-gbm credit-explain credit-mlp
 
 # Part 2: raw Amex CSV -> statements parquet -> target table -> fixed holdout split.
 credit-data:
@@ -50,3 +50,11 @@ credit-scorecard:
 # Part 7: LightGBM challenger; early stopping on the 20% train fold, holdout scored once.
 credit-gbm:
 	uv run python -u -m src.credit.gbm
+
+# Part 9: SHAP reason codes for the GBM (LightGBM TreeSHAP), compared with the scorecard's.
+credit-explain:
+	uv run python -m src.credit.explain
+
+# Part 7b: Keras MLP on raw features; early stopping on the val fold, holdout scored once.
+credit-mlp:
+	uv run python -u -m src.credit.mlp
