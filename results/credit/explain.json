@@ -1,0 +1,65 @@
+{
+  "commit": "972e8d4571b0c413ddf812a067aa6907328c6474",
+  "dirty": false,
+  "date": "2026-11-28",
+  "all_pass": true,
+  "checks": {
+    "additivity_error_lt_1e-6": true,
+    "best_feature_direction_matches": true,
+    "top10_shap_gain_overlap_ge_5": true
+  },
+  "holdout_customers": 91783,
+  "additivity_max_error": 7.194245199571014e-14,
+  "best_single_feature": "P_2_last",
+  "best_feature_spearman_value_shap": -0.9631659788095824,
+  "top10_shap_gain_overlap": 8,
+  "top10_mean_abs_shap": [
+    {
+      "feature": "P_2_last",
+      "mean_abs_shap": 0.8061214880350337
+    },
+    {
+      "feature": "P_2_min",
+      "mean_abs_shap": 0.2287459313925512
+    },
+    {
+      "feature": "B_1_last",
+      "mean_abs_shap": 0.183244934575826
+    },
+    {
+      "feature": "P_2_mean",
+      "mean_abs_shap": 0.15125771015407388
+    },
+    {
+      "feature": "B_11_last",
+      "mean_abs_shap": 0.11021005589944516
+    },
+    {
+      "feature": "D_39_last",
+      "mean_abs_shap": 0.10380478215900421
+    },
+    {
+      "feature": "B_9_last",
+      "mean_abs_shap": 0.10084540499928757
+    },
+    {
+      "feature": "R_1_last",
+      "mean_abs_shap": 0.08641883396477164
+    },
+    {
+      "feature": "B_2_last",
+      "mean_abs_shap": 0.08293475756969071
+    },
+    {
+      "feature": "B_5_last",
+      "mean_abs_shap": 0.07914148983893052
+    }
+  ],
+  "riskiest_share": 0.1,
+  "riskiest_customers": 9179,
+  "riskiest_shared_reason_source_rate": 0.9936812288920361,
+  "riskiest_shared_reason_source_rate_excl_lead": 0.357446344917747,
+  "riskiest_lead_feature_first_reason_rate": 0.9459636125939644,
+  "riskiest_default_rate": 0.9647020372589606,
+  "customers_with_no_positive_reason": 0
+}

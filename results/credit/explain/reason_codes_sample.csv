@@ -1,0 +1,21 @@
+customer_ID,target,gbm_score,gbm_reason_1,scorecard_reason_1,gbm_reason_2,scorecard_reason_2,gbm_reason_3,scorecard_reason_3
+118233702b3fb6bbd5285ecef63ed24ba32d9691ce394fc8a30b6d615b4df9c0,1,0.8991543618404098,P_2 · latest value (Payment),P_2_last,B_1 · latest value (Balance),B_1_last,P_2 · lowest (Payment),S_3_mean
+e3be5971ed07de1b2f51cf22b10e0f8d0bc12ca0f4d60a447ede2383236fa459,1,0.9493697691857298,P_2 · latest value (Payment),P_2_last,B_1 · latest value (Balance),S_3_mean,D_42 · lowest (Delinquency),B_1_last
+ff9a417794d110c3679eb79e2e22f457cbfa0209fec16a9e2ad3a13e57646908,1,0.9839576486409918,P_2 · latest value (Payment),P_2_last,R_5 · latest value (Risk),B_1_last,B_1 · latest value (Balance),D_54_min
+c653635b39d085b284b1433f740594312338d719757580956d0d8a93387396c4,1,0.9951024030298375,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),B_1_last,D_41 · change over the year (Delinquency),D_54_min
+31ad01b8730d2b72dd9a07b42d36f2319290310cd0b6790c10f35c8bb2762aeb,1,0.9480793786848702,P_2 · latest value (Payment),P_2_last,B_9 · latest value (Balance),B_1_last,R_1 · latest value (Risk),S_3_mean
+3587e3dce90ec8c7ab47b604f1061b5fd146026eb9352728fabc0b462d1664bd,1,0.947687995181426,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),B_1_last,B_1 · latest value (Balance),S_3_mean
+831cbce486ff5d6d2636cf31c9ac132e68b3c5f3932280fcb29027db8ae369fd,1,0.9207779305793317,P_2 · latest value (Payment),P_2_last,B_1 · latest value (Balance),B_1_last,D_46 · latest value (Delinquency),S_3_mean
+a061a0de2faed08cf473a20af725edee9621b3d0e2b059be2e74eaa8f7c741b7,0,0.9563100316098202,P_2 · latest value (Payment),P_2_last,R_1 · latest value (Risk),S_3_mean,D_43 · latest value (Delinquency),B_1_last
+5032ec9f4219221d7dbb85e414636055309d239d68e723e5e51bedfb5d1b226e,1,0.9612675929982765,P_2 · latest value (Payment),P_2_last,D_41 · change over the year (Delinquency),S_3_mean,D_39 · highest (Delinquency),D_54_min
+5683e5d8841b4215717f06d5fab383cb70e99167af761e2aa714af67c4a40dd9,1,0.9604450793409874,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),S_3_mean,P_2 · average (Payment),B_1_last
+4a41f07e2fc001c47efbd7c90c3aea4b793de5a9aed4a3eed4b55af85a444796,1,0.9899216348558052,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),B_1_last,D_41 · change over the year (Delinquency),S_3_mean
+67da68296b6e48a21345a2c0f7099869af7a412211ae39dc1cd6d59d03649c75,1,0.9440027240666302,P_2 · latest value (Payment),P_2_last,P_2 · average (Payment),B_1_last,P_2 · lowest (Payment),S_3_mean
+94d8f20463cbe50842fb2b6d26fb1030fd5d4660021bf85142b4c6f3b7bc1114,1,0.9622779413698149,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),B_1_last,D_41 · change over the year (Delinquency),S_3_mean
+3fbdb722a11259b36f757c65366642a39c2e6c74725a6c67bb531e8df8623a99,1,0.9252579039205744,P_2 · latest value (Payment),P_2_last,B_1 · latest value (Balance),B_1_last,B_4 · latest value (Balance),S_3_mean
+f0385901b23caf1aa3079aa523a429eec3c61c1668838b558dd4437737842dd3,1,0.9454035602242108,P_2 · latest value (Payment),P_2_last,R_1 · latest value (Risk),D_54_min,R_5 · latest value (Risk),B_1_last
+ff12447c6ad6258053b0a209ee042289b0afe6365b5f2dac29d8b691e49d9e61,1,0.9948001800700117,P_2 · latest value (Payment),P_2_last,R_1 · latest value (Risk),B_4_last,R_5 · latest value (Risk),D_51_mean
+20812cc23d3a7ee8352c300fbe0fd811cd3142be6ad850bec8959cdda7d69a4e,0,0.9720971458460844,P_2 · latest value (Payment),P_2_last,B_1 · latest value (Balance),B_1_last,B_11 · latest value (Balance),S_3_mean
+a47be4a4a03b04dbd64b113d20b5aefcd8bb6df614f527c4a86ff0ab27d0921c,1,0.9988072818727306,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),S_3_mean,D_41 · change over the year (Delinquency),B_1_last
+cc844b46b43687d788e143454cd1508b39383182a795ed299503c556dde7e0f4,1,0.9154249811449093,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),S_3_mean,P_2 · lowest (Payment),R_3_mean
+6108432045ca455fb27ba9f58c6f2f2b7a7cfffca386e2f298ae7ed614e31e38,1,0.9964903915931834,P_2 · latest value (Payment),P_2_last,D_39 · latest value (Delinquency),B_1_last,D_41 · change over the year (Delinquency),D_54_min
