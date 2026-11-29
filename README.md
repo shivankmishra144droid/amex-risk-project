@@ -82,13 +82,10 @@ records every decision and failure along the way.
 
 ## Documentation
 
-| File | What it is |
+| Where | What it is |
 |---|---|
-| [EXPLAINED.md](EXPLAINED.md) | Plain-English walkthrough of every step |
-| [NOTES.md](NOTES.md) | Interview Q&A, ranked by how likely each question is |
-| [EXPERIMENT_SUMMARY.md](EXPERIMENT_SUMMARY.md) | Every step's pre-set pass bar, result, and PASS/FAIL |
-| [PROGRESS.md](PROGRESS.md) | Final numbers and where each comes from |
-| [PROJECT.md](PROJECT.md) | Original design spec (wider scope than what was built) |
+| [report/report.tex](report/report.tex) | 3–4 page summary report: choices, reasoning, results, conclusions |
+| [results/credit/](results/credit/) | Every step's metrics JSON (pass bars, results, git commit that produced them) and tables |
 | [notebooks/03_eda_credit.ipynb](notebooks/03_eda_credit.ipynb) | EDA walkthrough with charts |
 
 ## Run it

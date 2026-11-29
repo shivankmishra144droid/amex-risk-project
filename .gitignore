@@ -29,3 +29,7 @@ Thumbs.db
 
 # Personal checkpoint notes — never commit
 hi/
+
+# Markdown docs stay local only; README.md is the repo front page
+*.md
+!README.md
