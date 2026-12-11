@@ -1,0 +1,602 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.4em}
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\newcommand{\choice}[1]{\par\noindent\textbf{Choice.} #1\par}
+\newcommand{\why}[1]{\noindent\textbf{Why.} #1\par}
+\newcommand{\pass}{\textcolor{green!45!black}{\textbf{PASS}}}
+\newcommand{\fail}{\textcolor{red!70!black}{\textbf{FAIL}}}
+\newcommand{\nr}{\textcolor{orange!80!black}{\textbf{NOT RUN}}}
+\renewcommand{\arraystretch}{1.15}
+
+\title{\textbf{Credit Default Risk Modelling on American Express Statement Data}\\[4pt]
+\large Full project report: design, process, results and conclusions}
+\author{Shivank Mishra}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent This report documents a complete behavioural probability-of-default (PD) project built on
+American Express's credit card statement data: 16.4\,GB of raw data, 5.5\,M monthly statements and
+458,913 customers. From those statements I built 1,085 features per customer, binned them into
+Weight of Evidence (WoE) values with an audit, and compared three models on the same leakage-safe
+holdout of 91,783 customers:
+\begin{itemize}
+  \item a 17-feature WoE logistic scorecard (holdout Gini 0.900);
+  \item a LightGBM gradient-boosting challenger (Gini 0.924), explained per customer with exact SHAP
+  reason codes;
+  \item a Keras neural network (Gini 0.9225).
+\end{itemize}
+Besides the models, the report covers how the project was run: pass bars fixed before every step,
+holdout discipline, the failures that were caught and kept on record, a full structural refactor
+verified to reproduce every number, and the scope decisions along the way. It ends with
+conclusions, limitations and next steps.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction}
+\subsection{Goal}
+The project was built to gain working knowledge of credit risk modelling for credit and fraud risk
+roles at American Express, JPMorgan and similar firms, and to produce a CV project with real,
+reproducible numbers. Three things mattered more than raw accuracy:
+\begin{itemize}
+  \item \textbf{defensible reasoning} for every choice;
+  \item \textbf{honest validation}, with no leakage and no flattering re-runs;
+  \item \textbf{explainability}, because credit decisions must be justified to customers and
+  regulators.
+\end{itemize}
+
+\subsection{How the scope evolved}
+\begin{itemize}
+  \item \textbf{Original plan.} Two pipelines (credit default and IEEE-CIS card fraud) feeding a
+  decision layer (calibration and cost-based thresholds), PSI monitoring, and a DuckDB SQL analytics
+  layer: 17 parts in all.
+  \item \textbf{First cut.} The fraud side was reduced to a ``lite'' version, keeping only what
+  interviews probe (an out-of-time split, PR-AUC, velocity features, one model).
+  \item \textbf{Final scope.} Credit only, Parts 1--7, plus SHAP reason codes (Part 9) and a
+  Keras neural network (Part 7b). Fraud, calibration, thresholds, PSI monitoring and SQL were
+  deliberately \emph{not} built. The reason was depth over breadth: a smaller project that can be
+  defended line by line is worth more than a larger one that can't.
+\end{itemize}
+
+%=====================================================================
+\section{Credit-risk background}
+\begin{itemize}
+  \item \textbf{Expected loss} $=\text{PD}\times\text{LGD}\times\text{EAD}$: probability of default,
+  loss given default (a fraction) and exposure at default (an amount). This project models
+  \textbf{PD only}.
+  \item \textbf{Behavioural scoring} rates \emph{existing} customers from their payment history (for
+  limit changes and account management). It differs from application scoring, which works with little
+  history, and from collections scoring.
+  \item \textbf{Scorecards} bin each feature, score each bin, and feed the scores into a logistic
+  regression. Every point can be explained, which matters because adverse-action rules (ECOA / Reg B in
+  the US) require specific reasons for declines.
+  \item \textbf{Metrics.}
+  \begin{itemize}
+    \item $\text{AUC}$ is the chance that a random defaulter scores above a random non-defaulter, and
+    $\text{Gini}=2\cdot\text{AUC}-1$.
+    \item KS is the maximum gap between the cumulative default and non-default score distributions.
+    \item The \emph{Amex metric} is $0.5\times(\text{normalised weighted Gini}+\text{share of
+    defaulters in the riskiest 4\%})$, with non-defaulters weighted 20$\times$.
+    \item All three measure \emph{ranking}, not calibration.
+  \end{itemize}
+\end{itemize}
+
+%=====================================================================
+\section{Data and target}
+\begin{itemize}
+  \item \textbf{Source.} Amex Default Prediction (Kaggle): \texttt{train\_data.csv} (16.4\,GB,
+  5,531,451 rows, 190 columns) and \texttt{train\_labels.csv}. The unlabelled test file (33.8\,GB) was
+  never used.
+  \item \textbf{Features.} 188 anonymised columns, grouped by prefix: Delinquency (96), Balance (40),
+  Risk (28), Spend (21) and Payment (3). Two are text categoricals and nine are numeric-coded
+  categoricals.
+  \item \textbf{History.} Each customer has 1--13 monthly statements (median 13, and 84.1\% have all 13),
+  between March 2017 and March 2018.
+  \item \textbf{Target.} Default means the customer did not pay the amount due within 120 days of the
+  latest statement, observed over an 18-month performance window. The statements form the
+  \emph{observation window}.
+  \item \textbf{Base rate.} 118,828 of 458,913 customers default (25.9\%). That's inflated, because
+  Amex kept only 5\% of non-defaulters. It doesn't affect ranking metrics, but it does mean raw model
+  probabilities are not real PDs.
+\end{itemize}
+
+%=====================================================================
+\section{Engineering foundations and working process}
+\subsection{Environment and data handling}
+\begin{itemize}
+  \item Python 3.11 managed with \texttt{uv} (locked dependencies), with git throughout and
+  everything pushed to GitHub.
+  \item \textbf{Out-of-core processing on a 16\,GB laptop.} DuckDB streamed the 16.4\,GB CSV to a
+  3.0\,GB parquet file in 79\,s, with explicit column types. Row counts matched exactly
+  (5,531,451 rows in and out), and there was one row per (customer, statement date).
+  \item \textbf{Shared metrics in one module} (Gini, KS, Amex metric, PR-AUC, PSI), checked against
+  known answers before use:
+  \begin{itemize}
+    \item Gini is 1 for a perfect model, $\approx0$ for a random one and $-1$ for an inverted one;
+    \item PSI of a distribution against itself is 0 on six distribution shapes;
+    \item the Amex metric matches Kaggle's reference implementation to 0.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Process rules}
+\begin{itemize}
+  \item \textbf{Pass bars set before running.} Every step had numeric pass/fail criteria, committed
+  to git before its code ran. A failure was logged with its explanation; a bar was never moved after
+  seeing results.
+  \item \textbf{Every result stamped.} Each metrics file records the git commit and date that produced
+  it, plus a \texttt{dirty} flag for uncommitted code changes.
+  \item \textbf{An experiment ledger.} Every step is listed as PASS, FAIL or NOT\_RUNNABLE
+  (Appendix~\ref{app:ledger}). ``Couldn't run'' is kept separate from ``ran and missed the bar''.
+  \item \textbf{Smoke tests before full runs,} which caught two silent-bug risks (Section~\ref{sec:woe}).
+  \item \textbf{Owner-decision rule.} Design choices with real trade-offs were put to the project
+  owner as options rather than decided silently.
+\end{itemize}
+
+%=====================================================================
+\section{Validation design}
+\choice{every customer gets one fixed role, saved once and reused by every model.}
+\begin{center}
+\begin{tabular}{lrrl}
+\toprule
+Role & Customers & Share & Used for\\
+\midrule
+fit & 293,546 & 64\% & training every model\\
+val & 73,584 & 16\% & WoE stability check, feature selection, early stopping\\
+holdout & 91,783 & 20\% & final scoring only, each look logged\\
+\bottomrule
+\end{tabular}
+\end{center}
+\why{
+\begin{itemize}
+  \item \textbf{By customer, not by row:} a customer's 13 statements can't be split across both sides
+  (group leakage).
+  \item \textbf{Stratified,} so the train and holdout default rates are identical (0.2589 and 0.2589).
+  \item \textbf{One fixed validation fold} makes every tuning decision on train data. In the
+  refactor, the fold moved from being re-derived from row order to being saved in the split file,
+  and was verified to be the identical 73,584 customers.
+\end{itemize}}
+\noindent\textbf{Trade-off.} Out-of-time (OOT) validation is the industry standard, because populations
+drift. But all labelled customers share one 13-month window, and Kaggle's later-period test set has no
+labels. So a random customer split was the only honest option, and it is stated as a limitation.
+
+%=====================================================================
+\section{Exploratory analysis}
+Anything involving the target was computed on train customers only, so EDA decisions never peeked at
+the holdout.
+\begin{itemize}
+  \item \textbf{History length is itself a signal.} Customers with all 13 statements default at 23\%;
+  those with shorter histories default at 31--46\% (Figure~\ref{fig:hist}).
+  \item \textbf{Missing values carry information.} 30 of 188 raw columns are more than 50\% empty,
+  mostly delinquency fields, where ``empty'' likely means ``nothing to record''
+  (Figure~\ref{fig:miss}).
+  \item \textbf{Very predictive single features.} P\_2 alone reaches Gini $-0.83$ (higher P\_2 means
+  lower risk), and 32 raw columns exceed $|0.5|$. That's plausible for this dataset, but it was
+  treated as a leakage question to audit, not a result to celebrate.
+  \item \textbf{A caution on missingness.} B\_42 scores Gini 0.69, but on only the 1\% of customers
+  where it's filled in.
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/statements_per_customer.png}
+  \caption{Number of statements per customer, and default rate by history length (train).}
+  \label{fig:hist}
+\end{figure}
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.82\linewidth]{figures/missingness.png}
+  \caption{Share of statements where each raw feature is missing, coloured by feature group.}
+  \label{fig:miss}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Group & Features & Median $|$Gini$|$ (latest statement) & Features $>$50\% missing\\
+\midrule
+Balance & 40 & 0.472 & 4\\
+Payment & 3 & 0.411 & 0\\
+Delinquency & 96 & 0.156 & 23\\
+Spend & 21 & 0.150 & 1\\
+Risk & 28 & 0.075 & 2\\
+\bottomrule
+\end{tabular}
+\caption{Feature groups: Balance and Payment carry the most signal per feature.}
+\end{table}
+
+%=====================================================================
+\section{Feature engineering}
+\choice{collapse each customer's history into one row of 1,085 features.}
+\begin{itemize}
+  \item \textbf{177 numeric columns,} each summarised as latest value, mean, minimum, maximum,
+  standard deviation and change (latest minus first).
+  \item \textbf{11 categoricals,} each as latest value and number of distinct values.
+  \item \textbf{Number of statements.}
+\end{itemize}
+\why{
+\begin{itemize}
+  \item \textbf{Trends carry signal.} On train customers the history \emph{mean} was the strongest
+  aggregate (median $|$Gini$|$ 0.211, against 0.174 for the latest value). The ordering held when
+  checked like-for-like on the 137 columns where both are under 5\% missing. For 100 of 175 numeric
+  columns, some aggregate beat the latest value by more than 0.02 Gini.
+  \item \textbf{A missing latest value stays missing} (\texttt{arg\_max\_null}). The plain version
+  silently substitutes an older value, which would erase the information found in the EDA.
+  \item \textbf{No target is used and nothing is fitted,} so building features for train and
+  holdout together cannot leak.
+\end{itemize}}
+
+\noindent\textbf{Incident: out of memory.} The first build ran out of DuckDB's 8\,GB cap: 12 threads
+each held $\sim$1,100 aggregate states per customer. It was fixed with 4 threads and 32 customer
+batches (about 19 minutes). It's logged as NOT\_RUNNABLE, separately from FAIL.
+
+\noindent\textbf{Verification.} Every one of the 1,085 features was re-computed independently in
+pandas for 1,000 random customers. All matched to float32 precision, with no all-null or infinite
+columns.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccccccc}
+\toprule
+Aggregate & mean & max & last & min & std & count & delta & nunique\\
+\midrule
+Median $|$Gini$|$ & 0.211 & 0.187 & 0.174 & 0.140 & 0.123 & 0.117 & 0.054 & 0.027\\
+\bottomrule
+\end{tabular}
+\caption{Univariate signal by aggregate type (train). Change (delta) is weakest, partly because it
+spans different periods for short histories.}
+\end{table}
+
+%=====================================================================
+\section{WoE binning, IV and the audit}\label{sec:woe}
+\choice{optimal monotonic binning (minimum bin 5\% of customers), fitted on train only.}
+For each bin, $\text{WoE}=\ln(\%\text{good}/\%\text{bad})$; for each feature,
+$\text{IV}=\sum(\%\text{good}-\%\text{bad})\cdot\text{WoE}$. Higher WoE means safer, so every scorecard
+coefficient should be \emph{negative}.\\
+\why{WoE turns skewed, non-linear, missing-heavy features into monotonic, explainable inputs on the
+log-odds scale. That's the regulatory standard for scorecards, and it keeps reason codes
+interpretable.}
+
+\subsection{Two traps caught before the full run}
+\begin{itemize}
+  \item \textbf{Missing values set to WoE 0.} The binning library maps missing values to WoE 0 by
+  default, silently erasing their signal: D\_77 is 47\% missing, and its true Missing-bin WoE is
+  $-0.50$. Every transform now uses the Missing bin's own WoE.
+  \item \textbf{The sign convention.} The library's WoE is $\ln(\%\text{good}/\%\text{bad})$, the
+  opposite of some textbooks. This set the expected coefficient sign for Part 6.
+\end{itemize}
+
+\subsection{Results and audit}
+\begin{itemize}
+  \item \textbf{Binning.} All 1,085 features were binned, with no failures and no infinite WoE. IV
+  recomputed independently matched to $10^{-16}$.
+  \item \textbf{IV bands.} 203 useless ($<$0.02), 219 weak, 232 medium, 119 strong, and \textbf{312
+  ``suspicious'' ($>$0.5)}. The strongest was P\_2 (latest value), with IV 3.70.
+  \item \textbf{Stability of the 312.} Each was binned on fit and its IV measured on val:
+  311/312 stayed within $[0.8,1.25]$ (range 0.93--1.40). The one failure, R\_5\_delta, had a key bin
+  holding 5.003\% of customers, right at the 5\% limit. On the smaller fold that bin wasn't allowed,
+  and its IV collapsed. That's fragile binning, not leakage, and it was excluded. Recorded as
+  \fail{} (step 5.3) with the explanation.
+  \item \textbf{Monotonicity.} Every numeric feature's WoE is monotonic.
+  \item \textbf{IV vs Gini rank agreement: 0.85, below the pre-set 0.9 bar} (\fail, step A2). It was
+  explained rather than re-scored: on the 801 features under 5\% missing, agreement is 0.94. The
+  rest comes from two differences in what the measures see:
+  \begin{itemize}
+    \item univariate Gini ignored missing rows, while IV includes the Missing bin (B\_42: Gini 0.69,
+    IV 0.01);
+    \item on tie-heavy sparse features, IV rewards a small, very risky tail.
+  \end{itemize}
+  \item \textbf{Shortlist.} IV $\ge$ 0.1, stable, and pairwise WoE correlation $\le$ 0.8:
+  \textbf{266 features}.
+  \item \textbf{Cache safety (from the refactor).} Saved binnings record a fingerprint of their
+  settings, the exact training customers and labels, and the feature-table version. They are refitted
+  automatically if any of these change.
+\end{itemize}
+
+%=====================================================================
+\section{Model 1: WoE logistic scorecard}
+\subsection{Run 1: passed every bar, but unusable}
+\begin{itemize}
+  \item \textbf{How features were chosen.} The number of features was picked by 5-fold
+  cross-validation, and CV Gini kept rising all the way to all 266 features. Wrong-signed or high-VIF
+  features were then dropped one at a time.
+  \item \textbf{What went wrong.} With 266 collinear features, signs flipped because of
+  multicollinearity, not because the features were wrong. The drops cascaded through 153 features
+  (148 for sign, 5 for VIF) and removed \textbf{P\_2}, the strongest feature in the dataset.
+  \item \textbf{The result.} Holdout Gini 0.913 and every bar passed, but a 113-feature model without P\_2
+  is not a usable scorecard. Recorded honestly as run 1.
+\end{itemize}
+
+\subsection{Run 2: the final scorecard}
+\choice{forward selection in IV order. A candidate is accepted only if every coefficient stays
+negative, VIF stays below 5, and validation Gini rises by at least 0.001. Features already in the
+model are never dropped, and the model is capped at 30 features.}
+\begin{itemize}
+  \item \textbf{Selection.} Of 266 candidates, 107 were rejected for a positive coefficient and 142
+  for too little gain. 17 features were selected, with P\_2 first and a maximum VIF of 4.48.
+  \item \textbf{Performance.} CV Gini 0.897, train 0.897, holdout \textbf{0.900}; KS 0.765; Amex
+  metric 0.745.
+  \item \textbf{Residue.} B\_18 (latest value) ends with a coefficient of $+0.002$ ($p=0.77$),
+  effectively zero, after correlated balance features absorbed its effect. That fails the sign bar
+  (\fail, step 6.2). It was kept as-is rather than taking a third look at the holdout.
+  \item \textbf{Holdout looks.} The scorecard holdout was scored twice (run 1, run 2), both logged.
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Feature & Coefficient & IV & VIF & $p$\\
+\midrule
+P\_2 latest & $-0.394$ & 3.70 & 3.86 & $<$0.001\\
+D\_48 latest & $-0.072$ & 2.40 & 3.54 & $<$0.001\\
+B\_18 latest & $+0.002$ & 2.21 & 4.48 & 0.77\\
+B\_9 latest & $-0.081$ & 1.95 & 3.04 & $<$0.001\\
+R\_1 mean & $-0.095$ & 1.89 & 2.81 & $<$0.001\\
+B\_1 latest & $-0.361$ & 1.82 & 3.50 & $<$0.001\\
+D\_62 mean & $-0.105$ & 1.73 & 2.34 & $<$0.001\\
+B\_4 latest & $-0.226$ & 1.57 & 3.99 & $<$0.001\\
+R\_1 latest & $-0.140$ & 1.25 & 2.61 & $<$0.001\\
+S\_3 mean & $-0.286$ & 1.17 & 1.47 & $<$0.001\\
+D\_44 change & $-0.144$ & 0.97 & 1.66 & $<$0.001\\
+B\_4 change & $-0.173$ & 0.89 & 1.99 & $<$0.001\\
+R\_2 latest & $-0.257$ & 0.87 & 2.06 & $<$0.001\\
+D\_42 max & $-0.240$ & 0.77 & 1.56 & $<$0.001\\
+D\_51 mean & $-0.309$ & 0.73 & 1.30 & $<$0.001\\
+R\_3 mean & $-0.320$ & 0.71 & 1.46 & $<$0.001\\
+D\_54 min & $-0.455$ & 0.34 & 1.29 & $<$0.001\\
+\bottomrule
+\end{tabular}
+\caption{Final scorecard (run 2). Negative means a safer bin lowers default odds, as expected.}
+\end{table}
+
+%=====================================================================
+\section{Model 2: LightGBM challenger}
+\choice{gradient-boosted trees on all 1,085 raw features (learning rate 0.05, 63 leaves, minimum leaf
+200, feature and bagging fractions 0.5 / 0.8, L2 penalty 1, no class weights). Trained on fit with
+early stopping on val; the shipped model is exactly the validated one, with no refit.}\\
+\why{trees capture non-linearity, interactions and missing values natively. Hyperparameters were fixed,
+not tuned, so the holdout stays honest.}
+\begin{itemize}
+  \item \textbf{Training.} Early stopping at 413 trees, in 126\,s. 1,051 of 1,085 features used.
+  \item \textbf{Performance.} Validation Gini 0.922, holdout \textbf{0.924} (AUC 0.962); KS 0.796;
+  Amex metric 0.793. The holdout was used once.
+  \item \textbf{What it relies on.} P\_2 (latest value) carries 38\% of total gain, consistent with
+  every earlier part.
+  \item \textbf{Against the scorecard:} $+0.024$ Gini and $+0.048$ on the Amex metric.
+\end{itemize}
+
+%=====================================================================
+\section{Model 3: Keras neural network}
+\choice{an MLP on the top 300 raw features by LightGBM gain:
+\begin{itemize}
+  \item fit-fold median imputation, plus 144 missing-indicator columns (444 inputs in total);
+  \item standardisation using fit-fold statistics;
+  \item layers 256--128--64 with ReLU and dropout 0.2; Adam, learning rate $10^{-3}$, batch 2048;
+  \item early stopping on validation AUC (patience 5).
+\end{itemize}}
+\why{it answers ``did you try deep learning?'' with evidence, under the same split and pass bars as
+the other models. The settings were fixed in advance.}
+\begin{itemize}
+  \item \textbf{Training.} Best epoch 6 of 11, in 21\,s.
+  \item \textbf{Performance.} Validation Gini 0.920, holdout \textbf{0.9225} (AUC 0.961); KS 0.793;
+  Amex metric 0.789. That's only 0.002 Gini below LightGBM.
+  \item \textbf{Caveat.} Its inputs were ranked by the GBM. That ranking was fitted on the fit fold
+  only, so it doesn't leak, but the MLP's result partly rests on it.
+\end{itemize}
+
+%=====================================================================
+\section{Results}
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Model (holdout, 91,783 customers) & Features & Gini & AUC & KS & Amex metric\\
+\midrule
+Best single feature (P\_2, train) & 1 & 0.833 & -- & -- & --\\
+WoE logistic scorecard & 17 & 0.900 & 0.950 & 0.765 & 0.745\\
+Keras MLP & 300 & 0.9225 & 0.961 & 0.793 & 0.789\\
+\textbf{LightGBM} & 1,085 & \textbf{0.924} & \textbf{0.962} & \textbf{0.796} & \textbf{0.793}\\
+\bottomrule
+\end{tabular}
+\caption{Final holdout results. Validation and holdout differ by under 0.004 for every model.}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{figures/model_comparison.png}
+  \caption{Left: ROC curves. Right: observed default rate by score decile. The riskiest decile
+  defaults at 94\% (scorecard), 96\% (MLP) and 96.5\% (LightGBM); the safest at under 0.1\% for
+  all three.}
+\end{figure}
+\begin{itemize}
+  \item \textbf{No overfitting:} the scorecard's CV and holdout are 0.897 and 0.900; the GBM's
+  validation and holdout are 0.922 and 0.924; the MLP's are 0.920 and 0.9225.
+  \item \textbf{No sign of leakage:} AUC 0.962 is in the known range for this dataset, well below
+  the 0.99 that usually signals a bug.
+  \item \textbf{Where the gap is.} The GBM's edge is concentrated in the riskiest deciles. That's why
+  it beats the scorecard by much more on the Amex metric than on Gini.
+\end{itemize}
+
+%=====================================================================
+\section{Explainability: SHAP reason codes}
+\choice{LightGBM's built-in exact TreeSHAP for all 91,783 holdout customers. Each customer's log-odds
+is split into a baseline plus one contribution per feature, and the three largest contributions
+towards default are that customer's reason codes. No extra dependency was needed.}\\
+\why{banks must give specific reasons for adverse decisions, so a black-box GBM isn't deployable
+without them. Explaining an existing model changes nothing, so this is not a new holdout look.}
+
+\noindent\textbf{Checks (all \pass):}
+\begin{itemize}
+  \item \textbf{Additivity:} the contributions add up to the model output to $7\times10^{-14}$.
+  \item \textbf{Direction:} P\_2's SHAP moves against its value (Spearman $-0.963$), as its
+  univariate Gini ($-0.833$) says it should.
+  \item \textbf{Consistency:} 8 of the top-10 features by mean $|$SHAP$|$ are also top-10 by gain.
+\end{itemize}
+
+\noindent\textbf{Comparison with the scorecard's reasons.} The scorecard's reasons are the points
+each customer lost against each feature's safest bin. Among the riskiest 10\% (9,179 customers,
+96.5\% of whom default):
+\begin{itemize}
+  \item the two models share a reason source 99.4\% of the time;
+  \item but P\_2 is the GBM's first reason for 94.6\% of them, and \textbf{excluding P\_2 they share
+  one only 35.7\%} of the time.
+\end{itemize}
+The models agree on the main driver but diverge on the secondary reasons, which a customer would
+also see.
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.68\linewidth]{figures/global_importance_top20.png}
+  \caption{Top 20 features by mean $|$SHAP$|$ on the holdout.}
+\end{figure}
+
+%=====================================================================
+\section{Codebase refactor and verification}
+Once Parts 1--7 existed, the code was restructured around one question: \emph{should these pieces
+change together?} Two independent reviews found the problems, and a final confirmation review
+reported nothing left worth fixing.
+\begin{itemize}
+  \item \textbf{Hidden links removed.}
+  \begin{itemize}
+    \item The validation fold had been re-derived in three files from row order and a seed. It is now
+    a saved role.
+    \item Feature naming had been parsed by hand. It now has one schema module.
+    \item The scorecard had copied the WoE transform. It now reuses the WoE step's own.
+    \item Thresholds had been copied as constants. They are now read from earlier steps' results.
+  \end{itemize}
+  \item \textbf{One owner per concept.} A data module owns row alignment, roles and score files; an
+  artifacts module names every output, for writers and readers alike; and a single
+  \texttt{report()} replaced ten copies of the check-print-save code.
+  \item \textbf{A silent-bug risk closed.} The WoE cache was keyed by feature name only. It now
+  checks a fingerprint before reusing a binning.
+  \item \textbf{Verified three times.} The full pipeline was re-run after each round. Every number in
+  every results file, every table and both models' scores came out identical to the pre-refactor
+  baseline, apart from intended new fields.
+\end{itemize}
+
+%=====================================================================
+\section{Key decisions}
+\begin{longtable}{p{4.2cm}p{4.6cm}p{6.2cm}}
+\toprule
+Decision & Alternative & Reason\\
+\midrule
+\endhead
+Split by customer & Split by statement row & Prevents the same customer being on both sides\\
+Random customer split & Out-of-time split & All labelled customers share one window\\
+Keep missing as information & Impute or drop & Missingness is predictive (D\_77 Missing-bin WoE $-0.50$)\\
+Monotonic WoE binning & Unconstrained bins & Explainable, reason-code-friendly, at a small IV cost\\
+Audit IV $>$ 0.5 with evidence & Drop ``suspicious'' features & 311/312 stable: the signal is real\\
+Forward selection (run 2) & Post-hoc drop rules (run 1) & Run 1 cascaded and removed P\_2\\
+Keep B\_18 at $+0.002$ & Refit (a third holdout look) & Effectively zero; protects holdout honesty\\
+Fixed GBM hyperparameters & Tuning & Keeps the validation and holdout scores honest\\
+Ship the fit-only GBM & Refit on all train & The validation score belongs to the shipped model\\
+Built-in TreeSHAP & The \texttt{shap} library & Same values, no extra dependency\\
+MLP on raw features & MLP on WoE inputs & A WoE MLP would only be a non-linear scorecard\\
+Credit only & Credit plus fraud & Depth and ownership over breadth\\
+\bottomrule
+\end{longtable}
+
+%=====================================================================
+\section{Conclusions}
+\begin{enumerate}
+  \item \textbf{Accuracy vs explainability is a real but modest trade-off.} LightGBM beats the
+  17-feature scorecard by 0.024 Gini and 0.048 on the Amex metric. Its edge is in ranking the riskiest
+  customers, exactly where credit-limit and collections decisions act.
+  \item \textbf{Deep learning doesn't beat trees here.} The MLP comes within 0.002 Gini of LightGBM
+  but not above it, and it is harder to explain. That's the usual result on tabular data.
+  \item \textbf{SHAP makes the GBM explainable,} but it only partly matches the scorecard's story:
+  strong agreement on the dominant driver, much weaker on secondary reasons. In practice I would keep
+  the scorecard as the decision model and run the GBM, with SHAP reasons, as a challenger until its
+  explanations and stability are proven.
+  \item \textbf{One feature family dominates.} P\_2 is the best single feature, the top scorecard
+  feature, the source of 38\% of the GBM's gain, and the first reason for 95\% of the riskiest
+  customers. Any model risk review would focus on its stability.
+  \item \textbf{Process caught what metrics missed.} Pre-set pass bars exposed an unusable scorecard
+  that passed every metric; smoke tests caught a silent missing-value bug; audits separated real
+  signal from leakage. Of 26 logged steps, 20 passed, 3 failed and 2 couldn't run, and every failure
+  is explained rather than hidden.
+\end{enumerate}
+
+%=====================================================================
+\section{Limitations and next steps}
+\begin{itemize}
+  \item \textbf{No out-of-time validation.} Results may overstate performance on a future population.
+  \item \textbf{Probabilities are uncalibrated.} Next: Platt or isotonic calibration on the
+  validation fold plus prior correction for the 5\% subsampling, then cost-based approve/decline
+  thresholds.
+  \item \textbf{No reject inference:} only approved customers are observed.
+  \item \textbf{Anonymised features} limit business interpretation (``payment feature P\_2'').
+  \item \textbf{The scorecard holdout was used twice;} the B\_18 residue remains.
+  \item \textbf{Not built:} PSI monitoring (the metric itself is implemented and tested), monotonic
+  constraints on the GBM, the SQL analytics layer (vintages, roll rates), and the fraud pipeline.
+\end{itemize}
+
+\appendix
+%=====================================================================
+\section{Experiment ledger}\label{app:ledger}
+Every pass bar was committed before its run.
+
+\begin{longtable}{lp{8.6cm}l}
+\toprule
+Step & What & Status\\
+\midrule
+\endhead
+1.1 & Python 3.11 environment with \texttt{uv} & \pass\\
+1.2 & Shared metrics checked on known answers & \pass\\
+1.3 & Results stamped with commit and date & \pass\\
+2.1 & Data in place, dependencies installed & \pass\\
+2.2 & 16\,GB CSV to parquet, row counts exact & \pass\\
+2.3 & Target table: 458,913 customers, 25.9\% default & \pass\\
+2.4 & Customer-level stratified split & \pass\\
+3.1 & Exploratory analysis (train only for target statistics) & \pass\\
+4.1a & Feature build, first attempt (out of memory) & \nr\\
+4.1 & 1,085 features built & \pass\\
+4.2 & Independent recomputation of all features & \pass\\
+4.3 & Signal by aggregate type & \pass\\
+5.0 & Smoke test: missing-WoE trap and sign convention & \pass\\
+5.1a & WoE run, first attempt (config error) & \nr\\
+5.1 & WoE binning of all features, no failures & \pass\\
+5.2 & IV and WoE recomputed independently & \pass\\
+5.3 & Stability of the 312 IV $>$ 0.5 features (311/312) & \fail\\
+5.4 & 266-feature shortlist & \pass\\
+A1 & Audit: monotonic WoE & \pass\\
+A2 & Audit: IV vs Gini rank agreement (0.85 $<$ 0.9) & \fail\\
+A3 & Audit: other evidence (reported, not graded) & --\\
+6.1 & Scorecard run 1 (passed but unusable) & \pass\\
+6.2 & Scorecard run 2: all bars but sign (B\_18) & \fail\\
+7.1 & LightGBM challenger & \pass\\
+9.1 & SHAP reason codes & \pass\\
+7b.1 & Keras MLP & \pass\\
+\bottomrule
+\end{longtable}
+
+\section{Reproducing the results}
+With Python 3.11 and \texttt{uv}, put the Amex \texttt{train\_data.csv} and
+\texttt{train\_labels.csv} in \texttt{data/raw/amex/}, then run \texttt{uv sync} and
+\texttt{make credit-all}. That runs ingest, target, split, EDA, features, feature signal, WoE, the WoE
+audit, the scorecard, LightGBM, SHAP and the MLP, in dependency order. Every step writes
+\texttt{results/credit/<step>.json} with its pass bars and the git commit that produced it.
+
+\end{document}

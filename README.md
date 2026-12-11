@@ -84,6 +84,7 @@ records every decision and failure along the way.
 
 | Where | What it is |
 |---|---|
+| [report/full_report.tex](report/full_report.tex) | Full report: every design choice, the working process, refactor, results, decision table and experiment ledger |
 | [report/report.tex](report/report.tex) | 3–4 page summary report: choices, reasoning, results, conclusions |
 | [results/credit/](results/credit/) | Every step's metrics JSON (pass bars, results, git commit that produced them) and tables |
 | [notebooks/03_eda_credit.ipynb](notebooks/03_eda_credit.ipynb) | EDA walkthrough with charts |
