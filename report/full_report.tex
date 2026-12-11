@@ -274,7 +274,7 @@ spans different periods for short histories.}
 \choice{optimal monotonic binning (minimum bin 5\% of customers), fitted on train only.}
 For each bin, $\text{WoE}=\ln(\%\text{good}/\%\text{bad})$; for each feature,
 $\text{IV}=\sum(\%\text{good}-\%\text{bad})\cdot\text{WoE}$. Higher WoE means safer, so every scorecard
-coefficient should be \emph{negative}.\\
+coefficient should be \emph{negative}.
 \why{WoE turns skewed, non-linear, missing-heavy features into monotonic, explainable inputs on the
 log-odds scale. That's the regulatory standard for scorecards, and it keeps reason codes
 interpretable.}
@@ -376,7 +376,7 @@ D\_54 min & $-0.455$ & 0.34 & 1.29 & $<$0.001\\
 \section{Model 2: LightGBM challenger}
 \choice{gradient-boosted trees on all 1,085 raw features (learning rate 0.05, 63 leaves, minimum leaf
 200, feature and bagging fractions 0.5 / 0.8, L2 penalty 1, no class weights). Trained on fit with
-early stopping on val; the shipped model is exactly the validated one, with no refit.}\\
+early stopping on val; the shipped model is exactly the validated one, with no refit.}
 \why{trees capture non-linearity, interactions and missing values natively. Hyperparameters were fixed,
 not tuned, so the holdout stays honest.}
 \begin{itemize}
@@ -444,7 +444,7 @@ Keras MLP & 300 & 0.9225 & 0.961 & 0.793 & 0.789\\
 \section{Explainability: SHAP reason codes}
 \choice{LightGBM's built-in exact TreeSHAP for all 91,783 holdout customers. Each customer's log-odds
 is split into a baseline plus one contribution per feature, and the three largest contributions
-towards default are that customer's reason codes. No extra dependency was needed.}\\
+towards default are that customer's reason codes. No extra dependency was needed.}
 \why{banks must give specific reasons for adverse decisions, so a black-box GBM isn't deployable
 without them. Explaining an existing model changes nothing, so this is not a new holdout look.}
 
@@ -593,10 +593,10 @@ A3 & Audit: other evidence (reported, not graded) & --\\
 \end{longtable}
 
 \section{Reproducing the results}
-With Python 3.11 and \texttt{uv}, put the Amex \texttt{train\_data.csv} and
+{\sloppy With Python 3.11 and \texttt{uv}, put the Amex \texttt{train\_data.csv} and
 \texttt{train\_labels.csv} in \texttt{data/raw/amex/}, then run \texttt{uv sync} and
 \texttt{make credit-all}. That runs ingest, target, split, EDA, features, feature signal, WoE, the WoE
 audit, the scorecard, LightGBM, SHAP and the MLP, in dependency order. Every step writes
-\texttt{results/credit/<step>.json} with its pass bars and the git commit that produced it.
+\texttt{results/credit/<step>.json} with its pass bars and the git commit that produced it.\par}
 
 \end{document}
